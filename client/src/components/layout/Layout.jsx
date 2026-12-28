@@ -8,6 +8,12 @@ import MobileTabBar from "./MobileTabBar";
 import { routeMeta } from "./routeMeta";
 import OasisLogo from "@/components/brand/OasisLogo";
 
+const FOOTER_COLUMNS = [
+  { title: "Find a home", links: [["All homes", "/"], ["To rent", "/?listingType=For+Rent"], ["To buy", "/?listingType=For+Sale"], ["Map", "/?view=map"]] },
+  { title: "Your account", links: [["Saved homes", "/favourites"], ["Notifications", "/notifications"], ["Profile", "/profile"], ["Settings", "/settings"]] },
+  { title: "Help", links: [["Safety tips", "/safety"], ["List your property", "/register"], ["About Oasis", "/landing"]] },
+];
+
 const Layout = () => {
   const { pathname } = useLocation();
   const scrollRef = useRef(null);
@@ -56,19 +62,37 @@ const Layout = () => {
         </motion.main>
       </AnimatePresence>
 
-      <footer className="relative z-10 mb-16 border-t border-border bg-card/50 lg:mb-0" role="contentinfo">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <OasisLogo size="sm" showText={false} />
-            <span>© {new Date().getFullYear()} Oasis Property Management</span>
+      <footer className="relative z-10 mb-16 border-t border-border bg-card lg:mb-0" role="contentinfo">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
+          <div className="space-y-3">
+            <OasisLogo size="sm" />
+            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+              Homes from verified landlords and agents, with rent, deposits and repairs in one place.
+            </p>
           </div>
-          <p className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-            Never pay rent or a deposit before viewing. Pay only to the Paybill shown in Oasis.
-            <Link to="/safety" className="font-medium text-primary hover:underline">
-              Safety tips
-            </Link>
-          </p>
+          {FOOTER_COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground">{col.title}</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {col.links.map(([label, to]) => (
+                  <li key={to}>
+                    <Link to={to} className="text-muted-foreground transition-colors hover:text-primary">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="border-t border-border">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <span>© {new Date().getFullYear()} Oasis Property Management</span>
+            <p className="flex items-start gap-1.5 sm:items-center">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary sm:mt-0" />
+              Never pay rent or a deposit before viewing. Pay only to the Paybill shown in Oasis.
+            </p>
+          </div>
         </div>
       </footer>
 

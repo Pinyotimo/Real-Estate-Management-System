@@ -7,15 +7,15 @@ import { cn } from "@/lib/utils";
 export const PageIntro = ({ icon: Icon, title, description, actions, className }) => (
   <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
     <div className="min-w-0">
-      <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
         {Icon && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
             <Icon className="h-5 w-5" />
           </span>
         )}
         {title}
       </h1>
-      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
   </div>

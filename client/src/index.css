@@ -682,7 +682,7 @@
   height: 3px;
   width: 100%;
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--brand-blue), var(--brand-light-blue), var(--brand-blue-dark));
+  background: var(--primary);
   z-index: 60;
   pointer-events: none;
 }
@@ -805,40 +805,16 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  /* One soft glow at the top. Pages sit on calm, solid surfaces. */
   background:
-    radial-gradient(42rem 30rem at 8% -6%, color-mix(in oklch, var(--primary) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(38rem 28rem at 96% 4%, color-mix(in oklch, var(--oasis-sand, var(--accent)) 55%, transparent) 0%, transparent 70%),
-    radial-gradient(50rem 26rem at 60% 110%, color-mix(in oklch, var(--primary) 10%, transparent) 0%, transparent 70%),
+    radial-gradient(60rem 22rem at 50% -8rem, color-mix(in oklch, var(--primary) 10%, transparent) 0%, transparent 70%),
     var(--background);
 }
 
 .dark .app-backdrop {
   background:
-    radial-gradient(42rem 30rem at 8% -6%, color-mix(in oklch, var(--primary) 18%, transparent) 0%, transparent 70%),
-    radial-gradient(38rem 28rem at 96% 4%, color-mix(in oklch, var(--oasis-sand, var(--accent)) 22%, transparent) 0%, transparent 70%),
-    radial-gradient(50rem 26rem at 60% 110%, color-mix(in oklch, var(--primary) 12%, transparent) 0%, transparent 70%),
+    radial-gradient(60rem 22rem at 50% -8rem, color-mix(in oklch, var(--primary) 12%, transparent) 0%, transparent 70%),
     var(--background);
-}
-
-.app-backdrop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 14%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(70% 55% at 50% 0%, black 0%, transparent 75%);
-  opacity: 0.55;
-}
-
-.app-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 22vh;
-  min-height: 140px;
-  background: color-mix(in oklch, var(--primary) 9%, transparent);
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'><path d='M0 120 C180 70 340 70 520 110 S860 170 1040 120 1300 60 1440 90 V200 H0Z' fill='black'/><path d='M0 160 C220 120 420 130 640 150 S1100 190 1440 140 V200 H0Z' fill='black' opacity='.6'/></svg>") bottom / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'><path d='M0 120 C180 70 340 70 520 110 S860 170 1040 120 1300 60 1440 90 V200 H0Z' fill='black'/><path d='M0 160 C220 120 420 130 640 150 S1100 190 1440 140 V200 H0Z' fill='black' opacity='.6'/></svg>") bottom / 100% 100% no-repeat;
 }
 
 /* Page transition helper (framer-motion mounts/unmounts). */

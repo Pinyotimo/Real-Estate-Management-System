@@ -15,7 +15,10 @@ import {
   Map,
   PlusSquare,
   Search,
+  Settings,
   Shield,
+  ShieldCheck,
+  User,
   UserPlus,
   Wallet,
   Wrench,
@@ -48,7 +51,22 @@ const I = {
   signIn: { to: "/login", label: "Sign in", short: "Sign in", icon: LogIn },
   register: { to: "/register", label: "Create account", short: "Join", icon: UserPlus },
   all: { to: "/", label: "All homes", short: "Homes", icon: LayoutGrid },
+  profile: { to: "/profile", label: "My profile", short: "Profile", icon: User },
+  settings: { to: "/settings", label: "Settings", short: "Settings", icon: Settings },
+  safety: { to: "/safety", label: "Safety tips", short: "Safety", icon: ShieldCheck },
 };
+
+// Where the logo takes each role: their own starting page.
+export const homeFor = (user) => {
+  if (!user) return "/landing";
+  if (user.role === "tenant") return "/tenant-dashboard";
+  if (user.role === "admin") return "/admin";
+  if (["landlord", "agent"].includes(user.role)) return user.canPublish === false ? "/onboarding" : "/agent-dashboard";
+  return "/";
+};
+
+// Account and help links shown under the main links in the phone "More" sheet.
+export const accountLinks = (user) => (user ? [I.profile, I.settings, I.safety] : [I.safety]);
 
 export const navFor = (user) => {
   const role = user?.role || "guest";

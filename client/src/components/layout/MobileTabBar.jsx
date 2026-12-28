@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useFavourites } from "@/context/FavouritesContext";
 import { ROLE_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isNavActive, navFor } from "./navConfig";
+import { accountLinks, isNavActive, navFor } from "./navConfig";
 
 // Bottom tab bar on phones and tablets: four role-specific tabs and "More".
 const MobileTabBar = () => {
@@ -101,6 +101,19 @@ const MobileTabBar = () => {
               );
             })}
           </ul>
+          <div className="mx-5 flex flex-wrap gap-2 border-t border-border pt-3">
+            {accountLinks(user).map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <item.icon className="h-3.5 w-3.5" />
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
           {user && (
             <div className="px-5">
               <button

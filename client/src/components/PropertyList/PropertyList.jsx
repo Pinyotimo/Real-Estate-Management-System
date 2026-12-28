@@ -29,6 +29,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AuthContext } from "@/context/AuthContext";
 import { formatKES, isManagerRole } from "@/lib/format";
+import { AMENITY_FILTERS } from "./amenityFilters";
 import { cn } from "@/lib/utils";
 import { downloadCSV } from "@/lib/exporters";
 
@@ -47,25 +48,28 @@ const INITIAL_FILTERS = {
   bedrooms: "all",
   sort: "newest",
   available: "",
+  amenities: "",
   view: "",
 };
 
+const PAGE_SIZE = 12;
+
 const BUDGETS = [
-  { label: "Any budget", value: "" },
-  { label: "Up to KES 15,000", value: "15000" },
-  { label: "Up to KES 30,000", value: "30000" },
-  { label: "Up to KES 50,000", value: "50000" },
-  { label: "Up to KES 80,000", value: "80000" },
-  { label: "Up to KES 150,000", value: "150000" },
-  { label: "Up to KES 300,000", value: "300000" },
+  { label: "Any price", value: "" },
+  { label: "Up to 15K", value: "15000" },
+  { label: "Up to 30K", value: "30000" },
+  { label: "Up to 50K", value: "50000" },
+  { label: "Up to 80K", value: "80000" },
+  { label: "Up to 150K", value: "150000" },
+  { label: "Up to 300K", value: "300000" },
 ];
 
 const POPULAR_AREAS = ["Kilimani", "Westlands", "Kileleshwa", "South B", "Ruaka", "Syokimau", "Upper Hill"];
 
 const SORTS = [
-  { value: "newest", label: "Newest first" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Lowest price" },
+  { value: "price_desc", label: "Highest price" },
   { value: "bedrooms", label: "Most bedrooms" },
 ];
 
@@ -80,6 +84,13 @@ const CHIP_LABELS = {
   minPrice: (v) => `From ${formatKES(v, { compact: true })}`,
   maxPrice: (v) => `Up to ${formatKES(v, { compact: true })}`,
   available: () => "Available now",
+};
+
+// A budget the person typed may come in either order; search with the lower one first.
+const tidyPrices = (f) => {
+  const min = Number(f.minPrice), max = Number(f.maxPrice);
+  if (f.minPrice && f.maxPrice && min > max) return { ...f, minPrice: f.maxPrice, maxPrice: f.minPrice };
+  return f;
 };
 
 const clean = (obj) =>
@@ -111,7 +122,8 @@ const PropertyList = () => {
   const fetchProperties = useCallback(async (params) => {
     setLoading(true);
     try {
-      const { view: _view, ...query } = clean(params);
+      const query = clean(params);
+      delete query.view;
       const { data } = await API.get("/properties", { params: query });
       setProperties(data.data || []);
     } catch {
@@ -125,9 +137,20 @@ const PropertyList = () => {
     fetchProperties(applied);
   }, [applied, fetchProperties]);
 
+  // Keep the search boxes in step with the address bar (Back, Forward, header search, footer links).
+  const appliedKey = searchParams.toString();
+  const [syncedKey, setSyncedKey] = useState(appliedKey);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  if (syncedKey !== appliedKey) {
+    setSyncedKey(appliedKey);
+    setFilters(applied);
+    setVisible(PAGE_SIZE);
+  }
+
   const apply = (next) => {
-    setFilters(next);
-    setSearchParams(clean(next), { replace: false });
+    const tidy = tidyPrices(next);
+    setFilters(tidy);
+    setSearchParams(clean(tidy), { replace: false });
   };
 
   const setField = (name, value) => setFilters((prev) => ({ ...prev, [name]: value }));
@@ -149,14 +172,25 @@ const PropertyList = () => {
     setSheetOpen(false);
   };
 
-  const removeChip = (key) => apply({ ...applied, [key]: INITIAL_FILTERS[key] });
+  const removeChip = (key, value) => {
+    if (key === "amenities") {
+      const left = applied.amenities.split(",").filter((a) => a && a !== value).join(",");
+      return apply({ ...applied, amenities: left });
+    }
+    return apply({ ...applied, [key]: INITIAL_FILTERS[key] });
+  };
 
-  const chips = Object.entries(clean(applied)).filter(([k]) => k !== "sort" && k !== "view" && CHIP_LABELS[k]);
+  const amenityLabel = (k) => AMENITY_FILTERS.find((a) => a.key === k)?.label || k;
+  const chips = [
+    ...Object.entries(clean(applied)).filter(([k]) => k !== "sort" && k !== "view" && CHIP_LABELS[k]).map(([k, v]) => ({ key: k, value: v, label: CHIP_LABELS[k](v) })),
+    ...(applied.amenities ? applied.amenities.split(",").filter(Boolean).map((a) => ({ key: "amenities", value: a, label: amenityLabel(a) })) : []),
+  ];
   const mapView = applied.view === "map";
   const [activeId, setActiveId] = useState(null);
-  const moreFilterCount = ["county", "estate", "propertyCategory", "houseType", "minPrice"].filter(
-    (k) => applied[k] && applied[k] !== "all"
-  ).length;
+  const moreFilterCount =
+    ["county", "estate", "propertyCategory", "houseType", "minPrice"].filter((k) => applied[k] && applied[k] !== "all").length +
+    (applied.amenities ? applied.amenities.split(",").filter(Boolean).length : 0);
+  const shown = properties.slice(0, visible);
 
   const handleExportCSV = () => {
     if (!properties.length) return;
@@ -178,43 +212,45 @@ const PropertyList = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      {/* Search hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[color-mix(in_oklch,var(--primary),transparent_88%)] via-card to-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_40%)] p-5 sm:p-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl"
-        />
-        <div className="relative max-w-3xl">
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-background/70 px-3 py-1 text-xs font-semibold text-primary backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" /> Verified landlords and agents
-          </p>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-4xl">Find your next home</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
-            Search by area, budget and bedrooms. Save the homes you like and book a viewing.
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-8 pt-4 sm:px-6 lg:px-8">
+      {/* Search */}
+      <section className={cn("relative", mapView ? "pt-1" : "pt-2 sm:pt-6")}>
+        {!mapView && (
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              <Sparkles className="h-3.5 w-3.5" /> Verified landlords and agents
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-5xl">Find your next home</h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Search by area, budget and bedrooms. Save the homes you like and book a viewing.
+            </p>
+          </div>
+        )}
 
         <form
           onSubmit={handleQuickSearch}
-          className="relative mt-5 grid gap-2.5 rounded-2xl border border-border bg-background/90 p-2.5 shadow-sm backdrop-blur sm:grid-cols-[1.6fr_1fr_0.8fr_auto] sm:items-center"
+          className={cn(
+            "grid gap-2 rounded-2xl border border-border bg-card p-2 shadow-[0_12px_40px_-24px_color-mix(in_oklch,var(--foreground),transparent_60%)] sm:grid-cols-[1.7fr_1fr_1fr_auto] sm:items-center sm:gap-0 sm:rounded-full sm:p-1.5",
+            !mapView && "mt-6"
+          )}
           role="search"
         >
-          <div className="relative">
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative sm:border-r sm:border-border">
+            <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
             <Input
               name="keyword"
               value={filters.keyword}
               onChange={handleInputChange}
               placeholder="Area, estate or building"
               aria-label="Area, estate or building"
-              className="h-10 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0 sm:border-r sm:rounded-none"
+              className="h-11 rounded-xl border-0 bg-muted/60 pl-10 shadow-none focus-visible:ring-0 dark:bg-muted/60 sm:rounded-full sm:bg-transparent sm:dark:bg-transparent"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:contents">
+          <div className="grid grid-cols-2 gap-2 sm:contents">
             <NativeSelect
               icon={Wallet}
               aria-label="Budget"
+              className="sm:border-r sm:border-border [&_select]:h-11 [&_select]:rounded-xl [&_select]:border-0 [&_select]:bg-muted/60 [&_select]:shadow-none sm:[&_select]:bg-transparent"
               value={filters.maxPrice}
               onChange={(e) => setField("maxPrice", e.target.value)}
             >
@@ -227,6 +263,7 @@ const PropertyList = () => {
             <NativeSelect
               icon={BedDouble}
               aria-label="Bedrooms"
+              className="[&_select]:h-11 [&_select]:rounded-xl [&_select]:border-0 [&_select]:bg-muted/60 [&_select]:shadow-none sm:[&_select]:bg-transparent"
               value={filters.bedrooms}
               onChange={(e) => setField("bedrooms", e.target.value)}
             >
@@ -238,14 +275,14 @@ const PropertyList = () => {
               ))}
             </NativeSelect>
           </div>
-          <div className="flex gap-2">
-            <Button type="submit" className="h-10 flex-1 gap-2 px-5 sm:flex-none">
+          <div className="flex gap-2 sm:pl-1.5">
+            <Button type="submit" className="h-11 flex-1 gap-2 rounded-xl px-6 sm:flex-none sm:rounded-full">
               <Search className="h-4 w-4" /> Search
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="relative h-10 gap-2"
+              className="relative h-11 gap-2 rounded-xl sm:rounded-full"
               onClick={() => {
                 setFilters(applied);
                 setSheetOpen(true);
@@ -263,17 +300,18 @@ const PropertyList = () => {
           </div>
         </form>
 
-        <div className="relative mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
           {["For Rent", "For Sale"].map((t) => (
             <button
               key={t}
               type="button"
+              aria-pressed={applied.listingType === t}
               onClick={() => apply({ ...applied, listingType: applied.listingType === t ? "all" : t })}
               className={cn(
-                "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                 applied.listingType === t
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background/70 text-text-secondary hover:bg-background"
+                  : "border-border bg-card text-foreground hover:border-primary/40"
               )}
             >
               {t === "For Rent" ? "To rent" : "To buy"}
@@ -284,12 +322,13 @@ const PropertyList = () => {
             <button
               key={area}
               type="button"
-              onClick={() => apply({ ...applied, keyword: area })}
+              aria-pressed={applied.keyword === area}
+              onClick={() => apply({ ...applied, keyword: applied.keyword === area ? "" : area })}
               className={cn(
-                "shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
                 applied.keyword === area
                   ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
               )}
             >
               {area}
@@ -299,27 +338,27 @@ const PropertyList = () => {
       </section>
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-muted-foreground" aria-live="polite">
+          <p className="mr-1 text-sm text-muted-foreground" aria-live="polite">
             {loading ? (
               "Searching…"
             ) : (
               <>
-                <span className="font-semibold text-foreground">{properties.length}</span>{" "}
+                <span className="text-base font-semibold text-foreground">{properties.length}</span>{" "}
                 {properties.length === 1 ? "home" : "homes"}
               </>
             )}
           </p>
-          {chips.map(([key, value]) => (
+          {chips.map((c) => (
             <button
-              key={key}
+              key={`${c.key}-${c.value}`}
               type="button"
-              onClick={() => removeChip(key)}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-foreground hover:bg-muted"
-              aria-label={`Remove filter ${CHIP_LABELS[key](value)}`}
+              onClick={() => removeChip(c.key, c.value)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-muted"
+              aria-label={`Remove filter ${c.label}`}
             >
-              {CHIP_LABELS[key](value)} <X className="h-3 w-3 text-muted-foreground" />
+              {c.label} <X className="h-3 w-3 text-muted-foreground" />
             </button>
           ))}
           {chips.length > 1 && (
@@ -330,21 +369,27 @@ const PropertyList = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium">
-            <input
-              type="checkbox"
-              className="h-3.5 w-3.5 accent-[var(--primary)]"
-              checked={applied.available === "true"}
-              onChange={(e) => apply({ ...applied, available: e.target.checked ? "true" : "" })}
-            />
+          <button
+            type="button"
+            aria-pressed={applied.available === "true"}
+            onClick={() => apply({ ...applied, available: applied.available === "true" ? "" : "true" })}
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
+              applied.available === "true"
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <span className={cn("h-2 w-2 rounded-full", applied.available === "true" ? "bg-primary" : "bg-muted-foreground/40")} />
             Available now
-          </label>
-          <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Show as">
+          </button>
+          <div className="flex shrink-0 rounded-full border border-border bg-card p-0.5" role="group" aria-label="Show as">
             <Button
               size="sm"
               variant={mapView ? "ghost" : "secondary"}
-              className="h-8 gap-1.5"
+              className="h-8 gap-1.5 rounded-full"
               aria-pressed={!mapView}
+              aria-label="Grid"
               onClick={() => apply({ ...applied, view: "" })}
             >
               <LayoutGrid className="h-4 w-4" /> <span className="hidden sm:inline">Grid</span>
@@ -352,8 +397,9 @@ const PropertyList = () => {
             <Button
               size="sm"
               variant={mapView ? "secondary" : "ghost"}
-              className="h-8 gap-1.5"
+              className="h-8 gap-1.5 rounded-full"
               aria-pressed={mapView}
+              aria-label="Map"
               onClick={() => apply({ ...applied, view: "map" })}
             >
               <MapIcon className="h-4 w-4" /> <span className="hidden sm:inline">Map</span>
@@ -362,7 +408,7 @@ const PropertyList = () => {
           <NativeSelect
             icon={ArrowUpDown}
             aria-label="Sort homes"
-            className="w-40 sm:w-48"
+            className="min-w-0 flex-1 sm:w-48 sm:flex-none [&_select]:h-9 [&_select]:rounded-full"
             value={applied.sort}
             onChange={(e) => apply({ ...applied, sort: e.target.value })}
           >
@@ -375,7 +421,8 @@ const PropertyList = () => {
           {isManagerRole(user?.role) && (
             <Button
               variant="outline"
-              size="icon-lg"
+              size="icon"
+              className="shrink-0 rounded-full"
               onClick={handleExportCSV}
               disabled={loading || !properties.length}
               title="Export to CSV"
@@ -390,7 +437,7 @@ const PropertyList = () => {
       {mapView && !loading && properties.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
           <Suspense fallback={<Skeleton className="h-[60vh] rounded-2xl" />}>
-            <MapView properties={properties} activeId={activeId} onSelect={(p) => setActiveId(p._id)} className="h-[55vh] lg:h-[70vh]" />
+            <MapView properties={properties} activeId={activeId} onSelect={(p) => setActiveId(p._id)} className="h-[50vh] rounded-2xl lg:h-[70vh]" />
           </Suspense>
           <div className="grid max-h-[70vh] gap-3 overflow-y-auto pr-1 [scrollbar-width:thin]">
             <p className="text-xs text-muted-foreground">
@@ -439,7 +486,7 @@ const PropertyList = () => {
       ) : (
         <AnimatePresence mode="popLayout">
           <motion.div layout className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((property, idx) => (
+            {shown.map((property, idx) => (
               <motion.div
                 className="h-full"
                 key={property._id || idx}
@@ -456,19 +503,30 @@ const PropertyList = () => {
         </AnimatePresence>
       )}
 
+      {!mapView && !loading && properties.length > visible && (
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <p className="text-xs text-muted-foreground">
+            Showing {shown.length} of {properties.length} homes
+          </p>
+          <Button variant="outline" className="rounded-full px-6" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+            Show more homes
+          </Button>
+        </div>
+      )}
+
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="overflow-y-auto">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-primary" /> Filters
             </SheetTitle>
-            <SheetDescription>Location, type of home, size and price.</SheetDescription>
+            <SheetDescription>Narrow homes by place, type, size, price and amenities.</SheetDescription>
           </SheetHeader>
           <div className="px-5 pb-0">
             <FilterForm
-              embedded
               filters={filters}
               onInputChange={handleInputChange}
+              onFieldChange={setField}
               onSearch={handleSheetSearch}
               onReset={handleReset}
             />
