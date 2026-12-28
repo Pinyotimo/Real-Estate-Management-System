@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Building,
   Eye,
@@ -18,8 +17,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
-import AuthScene from "@/components/auth/AuthScene";
-import ThemeToggle from "@/components/ThemeToggle";
+import AuthShell from "@/components/auth/AuthShell";
 
 const ROLE_OPTIONS = [
   {
@@ -48,11 +46,6 @@ const ROLE_NOTES = {
   agent: "Next you'll add your agency and EARB number. We approve agents before listings go live.",
 };
 
-const AUTH_METRICS = [
-  { Icon: Key, value: "Tenant", label: "Hunt, pay and report" },
-  { Icon: Building, value: "Landlord", label: "Rent, deposits, repairs" },
-  { Icon: UserCheck, value: "Agent", label: "Listings and viewings" },
-];
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -103,29 +96,8 @@ const Register = () => {
     "w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-3 text-xs text-text-primary transition-colors placeholder:text-muted-foreground focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/25 disabled:opacity-60 sm:text-sm";
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
-      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4 sm:p-6">
-        <Link
-          to="/landing"
-          className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface/80 px-3 py-2 text-xs font-semibold text-text-secondary backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-surface-soft hover:text-foreground hover:shadow-soft"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to site
-        </Link>
-        <ThemeToggle />
-      </div>
-
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <div className="hidden flex-1 lg:block">
-          <AuthScene
-            badge="Join Oasis"
-            title="Find a home, or manage the homes you own."
-            subtitle="Tenants start straight away. Landlords and agents finish a short onboarding so renters know every listing is verified."
-            metrics={AUTH_METRICS}
-          />
-        </div>
-
-        <section className="mx-auto w-full max-w-xl flex-1 p-4 pt-24 sm:p-8 lg:pt-16">
+    <AuthShell wide tagline="Tenants start straight away. Landlords and agents are verified before their homes go live.">
+      <div className="rounded-3xl border border-border/70 bg-card/85 p-5 shadow-2xl shadow-primary/10 backdrop-blur-xl sm:p-7">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -321,9 +293,8 @@ const Register = () => {
               Admin accounts can't be created here. Oasis staff are added by an admin.
             </p>
           </motion.div>
-        </section>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 

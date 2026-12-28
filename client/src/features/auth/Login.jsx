@@ -1,12 +1,9 @@
-import OasisLogo from "@/components/brand/OasisLogo";
 import DemoSignIn from "./DemoSignIn";
 import { useState, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
-  ArrowLeft,
-  
   Eye,
   EyeOff,
   Loader2,
@@ -16,8 +13,7 @@ import {
 } from "lucide-react";
 
 import { AuthContext } from "../../context/AuthContext";
-import AuthScene from "@/components/auth/AuthScene";
-import ThemeToggle from "@/components/ThemeToggle";
+import AuthShell from "@/components/auth/AuthShell";
 import {
   Card,
   CardContent,
@@ -76,42 +72,11 @@ const Login = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background">
-      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4 sm:p-6">
-        <Link
-          to="/landing"
-          className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface/80 px-3 py-2 text-xs font-semibold text-text-secondary backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-surface-soft hover:text-foreground hover:shadow-soft"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to site
-        </Link>
-        <ThemeToggle />
-      </div>
-
-      <div className="grid w-full flex-1 items-stretch lg:grid-cols-[1.05fr_1fr]">
-        <div className="hidden lg:block">
-          <AuthScene
-            badge="Welcome back to Oasis"
-            title="Your home, rent and repairs, all in one place."
-            subtitle="A focused workspace for administrators, agents, landlords, and residents — with role-based access and a full audit trail."
-          />
-        </div>
-
-        <div className="flex items-center justify-center p-4 pt-24 sm:p-8 lg:p-12 lg:pt-12">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md"
-          >
-            <Link to="/landing" className="mb-8 inline-flex items-center gap-2.5 lg:hidden">
-              <OasisLogo size="sm" />
-            </Link>
-
-            <Card className="card-shine rounded-2xl border-border bg-card shadow-float">
+    <AuthShell tagline="Your home, rent and repairs in one place.">
+            <Card className="rounded-3xl border-border/70 bg-card/85 shadow-2xl shadow-primary/10 backdrop-blur-xl">
               <CardHeader className="space-y-1.5">
-                <CardTitle className="text-2xl font-bold tracking-tight">
-                  Sign In
+                <CardTitle className="text-xl font-bold tracking-tight">
+                  Sign in
                 </CardTitle>
                 <CardDescription>
                   Enter your credentials to access your account
@@ -246,10 +211,7 @@ const Login = () => {
               <ShieldCheck className="h-3.5 w-3.5" />
               Protected by hashed credentials and role-based access.
             </p>
-          </motion.div>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 };
 

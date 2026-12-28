@@ -13,10 +13,6 @@ const SWATCH = {
   oasis: ["#0e7c86", "#f3e7c9"],
   savanna: ["#b7791f", "#fdf3dc"],
   daylight: ["#2563eb", "#eff6ff"],
-  midnight: ["#6366f1", "#1e1b4b"],
-  terracotta: ["#c2410c", "#fff7ed"],
-  forest: ["#0f766e", "#ecfdf5"],
-  plum: ["#9333ea", "#faf5ff"],
   graphite: ["#334155", "#f8fafc"],
 };
 
