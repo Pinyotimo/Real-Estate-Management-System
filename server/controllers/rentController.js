@@ -348,7 +348,7 @@ const paystackInitialize = async (req, res) => {
     if (mode === "test") {
       const back = paystack.clientUrl();
       checkout = await paystack.initialize({
-        email: req.user.email,
+        email: paystack.payerEmail(req.user),
         amount: value,
         reference,
         callbackUrl: back ? `${back}/tenant-dashboard?tab=rent` : undefined,

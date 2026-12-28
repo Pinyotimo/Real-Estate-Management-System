@@ -45,6 +45,15 @@ const initialize = ({ email, amount, reference, callbackUrl, metadata }) =>
 
 const verify = (reference) => call("GET", `/transaction/verify/${encodeURIComponent(reference)}`);
 
+// Paystack rejects addresses on reserved test domains (e.g. the demo accounts' @oasis.test),
+// so those payers get a stand-in address. Receipts still go by the Oasis account, not this email.
+const RESERVED_TLD = /\.(test|example|invalid|localhost|local)$/i;
+const payerEmail = (user) => {
+  const email = String(user?.email || "").trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) && !RESERVED_TLD.test(email)) return email;
+  return `tenant-${String(user?._id || "guest")}@example.com`;
+};
+
 // Webhook signature: HMAC SHA512 of the raw body with the secret key
 const validSignature = (rawBody, signature) => {
   if (!key() || !signature || !rawBody) return false;
@@ -59,4 +68,4 @@ const clientUrl = () => {
   return /^https?:\/\//.test(raw) ? raw : "";
 };
 
-module.exports = { paystackMode, initialize, verify, validSignature, clientUrl };
+module.exports = { paystackMode, initialize, verify, validSignature, clientUrl, payerEmail };
