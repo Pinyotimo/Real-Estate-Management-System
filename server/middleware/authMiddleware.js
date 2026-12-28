@@ -22,10 +22,17 @@ const protect = async (req, res, next) => {
       req.user = await User.findById(decoded.id).select("-password");
 
       if (!req.user) {
-        console.log("❌ Protect Middleware: User from token no longer exists");
         return res
           .status(401)
           .json({ success: false, message: "User not found" });
+      }
+
+      // Suspended accounts and tokens issued before a forced logout are refused.
+      if (req.user.suspended) {
+        return res.status(403).json({ success: false, message: "This account has been suspended" });
+      }
+      if ((decoded.tokenVersion || 0) !== (req.user.tokenVersion || 0)) {
+        return res.status(401).json({ success: false, message: "Session expired, please sign in again" });
       }
 
       return next();
@@ -45,6 +52,17 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Landlords and agents must finish onboarding (and be approved) before
+// publishing listings or adding tenants.
+const requireApproved = (req, res, next) => {
+  if (req.user?.canPublish?.()) return next();
+  return res.status(403).json({
+    success: false,
+    code: "ONBOARDING_REQUIRED",
+    message: "Finish onboarding and wait for approval before listing or adding tenants.",
+  });
+};
+
 // Role authorization middleware
 const authorize = (...roles) => {
   return (req, res, next) => {
@@ -58,4 +76,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, requireApproved };

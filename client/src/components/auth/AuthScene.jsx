@@ -1,6 +1,7 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { Building2, Key, ShieldCheck, TrendingUp } from "lucide-react";
+import { Key, ShieldCheck, TrendingUp } from "lucide-react";
 
 const DEFAULT_METRICS = [
   { Icon: ShieldCheck, value: "24/7", label: "Portal access" },
@@ -84,8 +85,8 @@ const AuthScene = ({ badge, title, subtitle, metrics = DEFAULT_METRICS }) => (
     </div>
 
     <div className="pointer-events-none absolute bottom-10 left-6 hidden items-center gap-2 text-xs font-semibold text-white/70 sm:flex lg:left-14">
-      <Building2 className="h-4 w-4" />
-      Davis &amp; Shirtliff · Real Estate Manager
+      <OasisLogo size="sm" inverted subtitle="" />
+      <span className="text-white/70">Property Management</span>
     </div>
   </section>
 );

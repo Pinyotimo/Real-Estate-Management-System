@@ -10,6 +10,8 @@ const MODE_OPTIONS = [
 ];
 
 const SWATCH = {
+  oasis: ["#0e7c86", "#f3e7c9"],
+  savanna: ["#b7791f", "#fdf3dc"],
   daylight: ["#2563eb", "#eff6ff"],
   midnight: ["#6366f1", "#1e1b4b"],
   terracotta: ["#c2410c", "#fff7ed"],

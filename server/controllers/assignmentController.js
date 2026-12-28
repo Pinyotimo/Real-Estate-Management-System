@@ -1,4 +1,6 @@
-const Assignment = require('../models/assignment');
+const TenantAssignment = require("../models/TenantAssignment");
+const crypto = require("crypto");
+const { managedPropertyFilter, managedPropertyIds, canManageProperty } = require("../utils/access");
 const Property = require("../models/Property");
 const User = require("../models/User");
 const createAuditLog = require("../utils/auditLogger");
@@ -10,9 +12,9 @@ const getAssignments = async (req, res) => {
   try {
     const query = {};
 
-    // Filter by agent if non-admin agent requests their own list
-    if (req.user && req.user.role === "agent") {
-      query.assignedBy = req.user._id;
+    // Landlords and agents see leases on the properties they manage
+    if (req.user.role !== "admin") {
+      query.property = { $in: await managedPropertyIds(req.user) };
     }
 
     const assignments = await TenantAssignment.find(query)
@@ -37,6 +39,7 @@ const getAssignments = async (req, res) => {
 const getAvailableUnits = async (req, res) => {
   try {
     const availableUnits = await Property.find({
+      ...managedPropertyFilter(req.user),
       status: { $ne: "occupied" },
     }).sort({ createdAt: -1 });
 
@@ -55,7 +58,7 @@ const getAvailableUnits = async (req, res) => {
 // @access  Private (Agent/Admin)
 const createAssignment = async (req, res) => {
   try {
-    const { propertyId, email, name, phone, agreedRent, securityDepositPaid } =
+    const { propertyId, email, name, phone, agreedRent, securityDepositPaid, depositRequired, billingCycleDay, unitLabel } =
       req.body;
     const agentId = req.user._id;
 
@@ -64,6 +67,10 @@ const createAssignment = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Property unit not found." });
+    }
+
+    if (!canManageProperty(req.user, property)) {
+      return res.status(403).json({ success: false, message: "You can only add tenants to properties you manage." });
     }
 
     if (property.status === "occupied") {
@@ -86,7 +93,8 @@ const createAssignment = async (req, res) => {
         name,
         email: normalizedEmail,
         phone,
-        password: "TempPassword123!", // Forced password reset on first login
+        // Random password; the tenant sets their own by registering with this email.
+        password: crypto.randomBytes(18).toString("base64url"),
         role: "tenant",
         isInvitePending: true,
       });
@@ -99,6 +107,9 @@ const createAssignment = async (req, res) => {
       assignedBy: agentId,
       agreedRent: Number(agreedRent || property.price),
       securityDepositPaid: Number(securityDepositPaid || 0),
+      depositRequired: Number(depositRequired ?? (property.price || 0) * (property.depositMonths ?? 1)),
+      billingCycleDay: Number(billingCycleDay || 1),
+      unitLabel,
       status: tenant.isInvitePending ? "pending_invite" : "pending_documents",
     });
 
@@ -132,11 +143,14 @@ const activateLease = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const assignment = await TenantAssignment.findById(id);
+    const assignment = await TenantAssignment.findById(id).populate("property");
     if (!assignment) {
       return res
         .status(404)
         .json({ success: false, message: "Assignment contract not found." });
+    }
+    if (!canManageProperty(req.user, assignment.property)) {
+      return res.status(403).json({ success: false, message: "Not your property." });
     }
 
     // Update lease contract state
@@ -145,8 +159,9 @@ const activateLease = async (req, res) => {
     await assignment.save();
 
     // Mark physical property unit as occupied
-    await Property.findByIdAndUpdate(assignment.property, {
+    await Property.findByIdAndUpdate(assignment.property._id, {
       status: "occupied",
+      tenantUser: assignment.tenant,
     });
 
     await createAuditLog(req, {
@@ -173,11 +188,14 @@ const terminateLease = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const assignment = await TenantAssignment.findById(id);
+    const assignment = await TenantAssignment.findById(id).populate("property");
     if (!assignment) {
       return res
         .status(404)
         .json({ success: false, message: "Assignment contract not found." });
+    }
+    if (!canManageProperty(req.user, assignment.property)) {
+      return res.status(403).json({ success: false, message: "Not your property." });
     }
 
     assignment.status = "terminated";
@@ -185,8 +203,9 @@ const terminateLease = async (req, res) => {
     await assignment.save();
 
     // Release physical property back to available pool
-    await Property.findByIdAndUpdate(assignment.property, {
+    await Property.findByIdAndUpdate(assignment.property._id, {
       status: "available",
+      $unset: { tenantUser: 1, tenantName: 1, tenantPhone: 1 },
     });
 
     await createAuditLog(req, {

@@ -12,6 +12,7 @@ const {
   getAuditLogs,
   deleteUser,
 } = require('../controllers/adminController');
+const { listApplications, reviewApplication } = require('../controllers/onboardingController');
 
 // All routes here strictly require Admin access
 router.use(protect, authorize('admin'));
@@ -25,5 +26,7 @@ router.put('/users/:id/unsuspend', unsuspendUser);
 router.delete('/users/:id', deleteUser);
 router.post('/force-logout-all', forceLogoutAll);
 router.get('/audit-logs', getAuditLogs);
+router.get('/onboarding', listApplications);
+router.put('/onboarding/:id', reviewApplication);
 
 module.exports = router;

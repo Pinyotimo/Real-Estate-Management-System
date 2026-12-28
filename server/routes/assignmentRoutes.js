@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { protect, authorize } = require("../middleware/authMiddleware");
+const { protect, authorize, requireApproved } = require("../middleware/authMiddleware");
 const {
   getAssignments,
   getAvailableUnits,
@@ -10,11 +10,11 @@ const {
 } = require("../controllers/assignmentController");
 
 // Base path: /api/assignments
-router.use(protect, authorize("agent", "admin"));
+router.use(protect, authorize("landlord", "agent", "admin"));
 
 router.get("/", getAssignments);
 router.get("/available-units", getAvailableUnits);
-router.post("/", createAssignment);
+router.post("/", requireApproved, createAssignment);
 router.put("/:id/activate", activateLease);
 router.put("/:id/terminate", terminateLease);
 

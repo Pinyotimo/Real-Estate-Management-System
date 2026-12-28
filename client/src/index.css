@@ -295,10 +295,60 @@
 }
 
 /* ==========================================================================
-   SIX UI THEMES
+   UI THEMES (Oasis is the default)
    Brand + accent ramp per theme. Neutrals stay in :root / .dark so contrast
    and dark-mode behaviour remain consistent across every theme.
    ========================================================================== */
+
+[data-theme="oasis"] {
+  --theme-hue: 190;
+  --oasis-sand: oklch(0.9 0.05 85);
+  --brand-blue: oklch(0.52 0.1 200);
+  --brand-blue-dark: oklch(0.42 0.09 205);
+  --brand-light-blue: oklch(0.82 0.07 190);
+  --brand-very-light-blue: oklch(0.95 0.025 190);
+  --primary: oklch(0.52 0.1 200);
+  --ring: oklch(0.52 0.1 200);
+  --accent: oklch(0.95 0.03 85);
+  --accent-foreground: oklch(0.38 0.07 70);
+}
+
+[data-theme="oasis"].dark {
+  --oasis-sand: oklch(0.55 0.06 80);
+  --brand-blue: oklch(0.78 0.1 190);
+  --brand-blue-dark: oklch(0.68 0.1 195);
+  --brand-light-blue: oklch(0.88 0.06 185);
+  --brand-very-light-blue: oklch(0.32 0.05 200);
+  --primary: oklch(0.78 0.1 190);
+  --ring: oklch(0.78 0.1 190);
+  --accent: oklch(0.3 0.03 80);
+  --accent-foreground: oklch(0.93 0.03 85);
+}
+
+[data-theme="savanna"] {
+  --theme-hue: 70;
+  --oasis-sand: oklch(0.88 0.08 85);
+  --brand-blue: oklch(0.56 0.12 65);
+  --brand-blue-dark: oklch(0.46 0.11 60);
+  --brand-light-blue: oklch(0.84 0.09 80);
+  --brand-very-light-blue: oklch(0.96 0.03 85);
+  --primary: oklch(0.56 0.12 65);
+  --ring: oklch(0.56 0.12 65);
+  --accent: oklch(0.95 0.035 85);
+  --accent-foreground: oklch(0.4 0.08 60);
+}
+
+[data-theme="savanna"].dark {
+  --oasis-sand: oklch(0.55 0.08 75);
+  --brand-blue: oklch(0.8 0.11 80);
+  --brand-blue-dark: oklch(0.7 0.11 75);
+  --brand-light-blue: oklch(0.88 0.07 85);
+  --brand-very-light-blue: oklch(0.33 0.05 70);
+  --primary: oklch(0.8 0.11 80);
+  --ring: oklch(0.8 0.11 80);
+  --accent: oklch(0.31 0.04 70);
+  --accent-foreground: oklch(0.94 0.03 85);
+}
 
 [data-theme="daylight"] {
   --theme-hue: 222;

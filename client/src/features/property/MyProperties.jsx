@@ -127,7 +127,7 @@ const MyProperties = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Manage your real estate listings and tenant assignments
+            Manage your listings and the tenants in them
           </p>
         </div>
 

@@ -15,9 +15,11 @@ const generateToken = (id, tokenVersion = 0) => {
 // @route   POST /api/auth/register
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role, phone } = req.body; // <-- Added phone here
+    const { name, email, password, phone } = req.body;
+    // People choose tenant, landlord or agent. Admin is never self-assigned.
+    const role = User.SELF_SERVICE_ROLES.includes(req.body.role) ? req.body.role : "tenant";
 
-    if (!email || !password) {
+    if (!email || !password || !name || !phone) {
       await createAuditLog(req, {
         action: "Registration failed: Missing required fields",
         module: "AUTH",
@@ -25,12 +27,42 @@ const registerUser = async (req, res) => {
       });
       return res
         .status(400)
-        .json({ success: false, message: "Please provide email and password" });
+        .json({ success: false, message: "Please provide your name, email, phone and password" });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({ success: false, message: "Use at least 8 characters for your password" });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
     const userExists = await User.findOne({ email: normalizedEmail });
+
+    // A tenant invited by a landlord or agent finishes setting up their account here.
+    // TODO: add email verification before this goes live, so only the inbox owner can claim it.
+    if (userExists && userExists.isInvitePending && role === "tenant") {
+      userExists.name = name || userExists.name;
+      userExists.phone = phone || userExists.phone;
+      userExists.password = password;
+      userExists.isInvitePending = false;
+      await userExists.save();
+      req.user = userExists;
+      await createAuditLog(req, { action: `Invited tenant claimed account (${normalizedEmail})`, module: "AUTH" });
+      return res.status(201).json({
+        success: true,
+        data: {
+          _id: userExists._id,
+          name: userExists.name,
+          email: userExists.email,
+          phone: userExists.phone,
+          role: userExists.role,
+          onboarding: userExists.onboarding,
+          canPublish: false,
+          token: generateToken(userExists._id, userExists.tokenVersion),
+        },
+      });
+    }
+
     if (userExists) {
       req.user = { email: normalizedEmail, name: name || "Guest", role: role || "guest" };
       await createAuditLog(req, {
@@ -43,8 +75,14 @@ const registerUser = async (req, res) => {
         .json({ success: false, message: "User already exists" });
     }
 
-    // <-- Added phone to the creation payload
-    const user = await User.create({ name, email: normalizedEmail, password, role, phone });
+    const user = await User.create({
+      name,
+      email: normalizedEmail,
+      password,
+      role,
+      phone,
+      onboarding: { status: "not_started" },
+    });
 
     // Attach created user for audit logger metadata
     req.user = user;
@@ -65,6 +103,8 @@ const registerUser = async (req, res) => {
         phone: user.phone,
         profilePicture: user.profilePicture,
         role: user.role,
+        onboarding: user.onboarding,
+        canPublish: user.canPublish(),
         token: generateToken(user._id, user.tokenVersion),
       },
     });
@@ -163,6 +203,8 @@ const loginUser = async (req, res) => {
         phone: user.phone,
         profilePicture: user.profilePicture,
         role: user.role,
+        onboarding: user.onboarding,
+        canPublish: user.canPublish(),
         token: generateToken(user._id, user.tokenVersion),
       },
     });
@@ -186,7 +228,7 @@ const getMe = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
-    res.status(200).json({ success: true, data: user });
+    res.status(200).json({ success: true, data: { ...user.toObject(), canPublish: user.canPublish() } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -248,6 +290,8 @@ const updateProfile = async (req, res) => {
         phone: updatedUser.phone,
         profilePicture: updatedUser.profilePicture,
         role: updatedUser.role,
+        onboarding: updatedUser.onboarding,
+        canPublish: updatedUser.canPublish(),
       },
     });
   } catch (error) {

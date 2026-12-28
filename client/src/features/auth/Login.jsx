@@ -1,10 +1,11 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import { useState, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
+  
   Eye,
   EyeOff,
   Loader2,
@@ -99,12 +100,7 @@ const Login = () => {
             className="w-full max-w-md"
           >
             <Link to="/landing" className="mb-8 inline-flex items-center gap-2.5 lg:hidden">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-white">
-                <Building2 className="h-5 w-5" />
-              </span>
-              <span className="text-sm font-extrabold tracking-tight text-foreground">
-                Davis &amp; Shirtliff
-              </span>
+              <OasisLogo size="sm" />
             </Link>
 
             <Card className="card-shine rounded-2xl border-border bg-card shadow-float">

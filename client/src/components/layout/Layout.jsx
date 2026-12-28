@@ -165,8 +165,7 @@ const Layout = () => {
           >
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
               <span className="font-medium text-text-secondary">
-                © {new Date().getFullYear()} Davis &amp; Shirtliff Real Estate
-                Manager.
+                © {new Date().getFullYear()} Oasis Property Management.
               </span>
               <span>All rights reserved.</span>
             </div>

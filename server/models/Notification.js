@@ -12,7 +12,7 @@ const notificationSchema = new mongoose.Schema(
     message: { type: String, required: true },
     type: {
       type: String,
-      enum: ['inquiry', 'rent', 'maintenance', 'system', 'lease'],
+      enum: ['inquiry', 'rent', 'maintenance', 'system', 'lease', 'viewing', 'onboarding'],
       default: 'system',
     },
     link: { type: String, default: '' }, // e.g., "/properties/123" or "/maintenance/456"

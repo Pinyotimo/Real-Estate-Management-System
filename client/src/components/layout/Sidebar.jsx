@@ -1,3 +1,4 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import { useContext, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Link, NavLink } from "react-router-dom";
@@ -18,7 +19,7 @@ import {
   ChevronLeft,
   X,
   Menu,
-  Building2,
+  
 } from "lucide-react";
 
 const navGroups = [
@@ -156,20 +157,7 @@ const Sidebar = ({
             onClick={onMobileClose}
             title="Marketing site"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white shadow-soft transition-colors group-hover:bg-brand-blue-dark">
-              <Building2 className="h-5 w-5" />
-            </div>
-
-            {!isCollapsed && (
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate text-base font-extrabold leading-tight tracking-tight text-foreground">
-                  D&amp;S Realtor
-                </span>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Real Estate
-                </span>
-              </div>
-            )}
+            <OasisLogo size="sm" showText={!isCollapsed} />
           </Link>
 
           {/* Desktop Collapse Toggle */}

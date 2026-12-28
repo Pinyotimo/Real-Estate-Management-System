@@ -10,6 +10,7 @@ require("./models/Property");
 require("./models/TenantAssignment"); // Ensure casing matches your actual filename
 require("./models/Payment");
 require("./models/Complaint");
+require("./models/ViewingRequest");
 
 // 2. Import Routes
 const authRoutes = require("./routes/authRoutes");
@@ -21,6 +22,10 @@ const agentRoutes = require("./routes/agentRoutes");
 const tenantRoutes = require("./routes/tenantRoutes");
 const tenantAssignmentRoutes = require("./routes/assignmentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const rentRoutes = require("./routes/rentRoutes");
+const repairRoutes = require("./routes/repairRoutes");
+const viewingRoutes = require("./routes/viewingRoutes");
+const onboardingRoutes = require("./routes/onboardingRoutes");
 
 // 3. Import Custom Error Middleware
 const errorMiddleware = require("./middleware/errorMiddleware");
@@ -33,12 +38,12 @@ const app = express();
 
 // Global Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Root Health Check Route
 app.get("/", (req, res) => {
-  res.send("Real Estate API is running");
+  res.send("Oasis Property Management API is running");
 });
 
 // API Endpoints
@@ -51,6 +56,10 @@ app.use("/api/agent", agentRoutes);
 app.use("/api/tenant", tenantRoutes);
 app.use("/api/assignments", tenantAssignmentRoutes); // Fixed variable reference
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/rent", rentRoutes);
+app.use("/api/repairs", repairRoutes);
+app.use("/api/viewings", viewingRoutes);
+app.use("/api/onboarding", onboardingRoutes);
 
 // Error Handling Middleware (must be after routes)
 app.use(errorMiddleware);

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Property = require("../models/Property");
 const User = require("../models/User");
 const createAuditLog = require("../utils/auditLogger");
+const { canManageProperty } = require("../utils/access");
 
 // Helper to safely escape special characters in search keywords
 const escapeRegex = (text) => {
@@ -68,6 +69,9 @@ const getProperties = async (req, res) => {
       minPrice,
       maxPrice,
       bedrooms,
+      amenities,
+      sort,
+      available,
     } = req.query;
 
     let query = {};
@@ -112,9 +116,25 @@ const getProperties = async (req, res) => {
       query.bedrooms = { $gte: Number(bedrooms) };
     }
 
+    if (amenities) {
+      const list = String(amenities).split(",").map((a) => a.trim()).filter(Boolean);
+      if (list.length) query.amenities = { $all: list };
+    }
+
+    if (available === "true") {
+      query.status = { $in: ["available", null] };
+    }
+
+    const SORTS = {
+      newest: { createdAt: -1 },
+      price_asc: { price: 1 },
+      price_desc: { price: -1 },
+      bedrooms: { bedrooms: -1, price: 1 },
+    };
+
     const properties = await Property.find(query)
-      .populate("user", "name username email phone profilePicture role")
-      .sort({ createdAt: -1 });
+      .populate("user", "name username phone profilePicture role")
+      .sort(SORTS[sort] || SORTS.newest);
 
     res.status(200).json({
       success: true,
@@ -204,6 +224,11 @@ const property = new Property({
   condition: condition || "Excellent",
   mapLocation: mapLocation || "",
   user: req.user._id,
+  landlord: req.user.role === "landlord" ? req.user._id : undefined,
+  agent: req.user.role === "agent" ? req.user._id : undefined,
+  depositMonths: req.body.depositMonths !== undefined ? Number(req.body.depositMonths) : 1,
+  serviceCharge: Number(req.body.serviceCharge) || 0,
+  availableFrom: req.body.availableFrom ? new Date(req.body.availableFrom) : undefined,
   images: [],
 });
 
@@ -271,8 +296,7 @@ const updateProperty = async (req, res) => {
     }
 
     if (
-      property.user.toString() !== req.user._id.toString() &&
-      req.user.role !== "admin"
+      !canManageProperty(req.user, property)
     ) {
       await createAuditLog(req, {
         action: `Unauthorized property update attempt on [${id}]`,
@@ -319,7 +343,10 @@ const updateProperty = async (req, res) => {
     if (squareMeters !== undefined) property.squareMeters = Number(squareMeters) || 0;
     if (condition !== undefined) property.condition = condition;
     if (mapLocation !== undefined) property.mapLocation = mapLocation;
-    if (status !== undefined) property.status = status;
+    if (status !== undefined && ["available", "reserved", "occupied", "unavailable"].includes(status)) property.status = status;
+    if (req.body.depositMonths !== undefined) property.depositMonths = Number(req.body.depositMonths) || 0;
+    if (req.body.serviceCharge !== undefined) property.serviceCharge = Number(req.body.serviceCharge) || 0;
+    if (req.body.availableFrom !== undefined) property.availableFrom = req.body.availableFrom ? new Date(req.body.availableFrom) : undefined;
 
     if (existingMedia !== undefined) {
       try {
@@ -391,8 +418,7 @@ const deleteProperty = async (req, res) => {
     }
 
     if (
-      property.user.toString() !== req.user._id.toString() &&
-      req.user.role !== "admin"
+      !canManageProperty(req.user, property)
     ) {
       await createAuditLog(req, {
         action: `Unauthorized property deletion attempt on [${id}]`,
