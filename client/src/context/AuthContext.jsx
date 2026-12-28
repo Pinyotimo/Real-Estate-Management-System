@@ -24,7 +24,16 @@ const AuthContext = createContext({
 const ROLE_REDIRECT_MAP = {
   admin: '/admin',
   agent: '/agent-dashboard',
+  landlord: '/agent-dashboard',
   tenant: '/tenant-dashboard',
+};
+
+// Where to land after signing in or up. Landlords and agents who still need
+// approval go to onboarding first.
+const destinationFor = (u) => {
+  if (!u) return '/';
+  if (['landlord', 'agent'].includes(u.role) && u.canPublish === false) return '/onboarding';
+  return ROLE_REDIRECT_MAP[u.role] || '/';
 };
 
 // Helper utility to sync token across storage and API client
@@ -100,8 +109,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         setUser(userData);
-        const destination = ROLE_REDIRECT_MAP[userData?.role] || '/';
-        navigate(destination);
+        navigate(destinationFor(userData));
 
         return { success: true, user: userData };
       } catch (err) {
@@ -130,8 +138,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         setUser(userData);
-        const destination = ROLE_REDIRECT_MAP[userData?.role] || '/';
-        navigate(destination);
+        navigate(destinationFor(userData));
 
         return { success: true, user: userData };
       } catch (err) {
@@ -145,6 +152,18 @@ export const AuthProvider = ({ children }) => {
     },
     [navigate]
   );
+
+  // Re-read the signed-in user (e.g. after onboarding is approved)
+  const refreshUser = useCallback(async () => {
+    try {
+      const { data } = await api.get('/auth/me');
+      const fresh = extractUserData(data);
+      setUser(fresh);
+      return fresh;
+    } catch {
+      return null;
+    }
+  }, []);
 
   // Logout handler
   const logout = useCallback(() => {
@@ -164,8 +183,9 @@ export const AuthProvider = ({ children }) => {
       login,
       register,
       logout,
+      refreshUser,
     }),
-    [user, loading, login, register, logout]
+    [user, loading, login, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,21 +1,33 @@
-import { useEffect, useState, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
-  Building2,
+  ArrowUpDown,
+  BedDouble,
   Download,
-  SearchX,
+  MapPin,
   RotateCcw,
+  Search,
+  SearchX,
+  SlidersHorizontal,
   Sparkles,
+  Wallet,
+  X,
 } from "lucide-react";
 
 import API from "../../api";
 import FilterForm from "./FilterForm";
 import PropertyCard from "./PropertyCard";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { AuthContext } from "@/context/AuthContext";
+import { formatKES, isManagerRole } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const INITIAL_FILTERS = {
   keyword: "",
@@ -27,209 +39,367 @@ const INITIAL_FILTERS = {
   minPrice: "",
   maxPrice: "",
   bedrooms: "all",
+  sort: "newest",
+  available: "",
 };
 
-const sanitizeParams = (paramsObj) => {
-  const cleaned = {};
-  Object.entries(paramsObj).forEach(([key, val]) => {
-    if (val !== "" && val !== "all" && val !== null && val !== undefined) {
-      cleaned[key] = val;
-    }
+const BUDGETS = [
+  { label: "Any budget", value: "" },
+  { label: "Up to KES 15,000", value: "15000" },
+  { label: "Up to KES 30,000", value: "30000" },
+  { label: "Up to KES 50,000", value: "50000" },
+  { label: "Up to KES 80,000", value: "80000" },
+  { label: "Up to KES 150,000", value: "150000" },
+  { label: "Up to KES 300,000", value: "300000" },
+];
+
+const POPULAR_AREAS = ["Kilimani", "Westlands", "Kileleshwa", "South B", "Ruaka", "Syokimau", "Upper Hill"];
+
+const SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "bedrooms", label: "Most bedrooms" },
+];
+
+const CHIP_LABELS = {
+  keyword: (v) => `“${v}”`,
+  listingType: (v) => v,
+  county: (v) => v,
+  estate: (v) => v,
+  propertyCategory: (v) => v,
+  houseType: (v) => v,
+  bedrooms: (v) => `${v}+ beds`,
+  minPrice: (v) => `From ${formatKES(v, { compact: true })}`,
+  maxPrice: (v) => `Up to ${formatKES(v, { compact: true })}`,
+  available: () => "Available now",
+};
+
+const clean = (obj) =>
+  Object.fromEntries(
+    Object.entries(obj).filter(
+      ([k, v]) => v !== "" && v !== "all" && v !== null && v !== undefined && !(k === "sort" && v === "newest")
+    )
+  );
+
+const fromParams = (params) => {
+  const next = { ...INITIAL_FILTERS };
+  Object.keys(INITIAL_FILTERS).forEach((k) => {
+    const v = params.get(k);
+    if (v !== null) next[k] = v;
   });
-  return cleaned;
+  return next;
 };
 
 const PropertyList = () => {
+  const { user } = useContext(AuthContext);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [filters, setFilters] = useState(() => fromParams(searchParams));
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  const fetchProperties = useCallback(async (searchFilters) => {
+  const applied = useMemo(() => fromParams(searchParams), [searchParams]);
+
+  const fetchProperties = useCallback(async (params) => {
     setLoading(true);
     try {
-      const cleanParams = sanitizeParams(searchFilters);
-      const { data } = await API.get("/properties", { params: cleanParams });
+      const { data } = await API.get("/properties", { params: clean(params) });
       setProperties(data.data || []);
-    } catch (err) {
-      console.error("Error fetching properties:", err);
-      toast.error("Failed to load properties. Please check your connection.");
+    } catch {
+      toast.error("We couldn't load homes. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchProperties(filters);
-  }, []);
+    fetchProperties(applied);
+  }, [applied, fetchProperties]);
 
-  const handleInputChange = (e) => {
-    setFilters((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const apply = (next) => {
+    setFilters(next);
+    setSearchParams(clean(next), { replace: false });
   };
 
-  const handleSearch = (e) => {
+  const setField = (name, value) => setFilters((prev) => ({ ...prev, [name]: value }));
+  const handleInputChange = (e) => setField(e.target.name, e.target.value);
+
+  const handleQuickSearch = (e) => {
     e.preventDefault();
-    fetchProperties(filters);
+    apply(filters);
+  };
+
+  const handleSheetSearch = (e) => {
+    e.preventDefault();
+    apply(filters);
+    setSheetOpen(false);
   };
 
   const handleReset = () => {
-    setFilters(INITIAL_FILTERS);
-    fetchProperties(INITIAL_FILTERS);
-    toast.info("Search filters reset.");
+    apply(INITIAL_FILTERS);
+    setSheetOpen(false);
   };
 
+  const removeChip = (key) => apply({ ...applied, [key]: INITIAL_FILTERS[key] });
+
+  const chips = Object.entries(clean(applied)).filter(([k]) => k !== "sort" && CHIP_LABELS[k]);
+  const moreFilterCount = ["county", "estate", "propertyCategory", "houseType", "minPrice"].filter(
+    (k) => applied[k] && applied[k] !== "all"
+  ).length;
+
   const handleExportCSV = () => {
-    if (!properties.length) {
-      toast.error("No property data available to export.");
-      return;
-    }
-
-    const headers = [
-      "Title",
-      "Category",
-      "Listing Type",
-      "County",
-      "Estate",
-      "Price (KES)",
-      "Bedrooms",
-      "Status",
-    ];
-
+    if (!properties.length) return;
+    const headers = ["Title", "Category", "Listing type", "County", "Estate", "Price (KES)", "Bedrooms", "Status"];
     const rows = properties.map((p) => [
-      `"${p.title || ""}"`,
-      `"${p.propertyCategory || p.category || ""}"`,
+      `"${(p.title || "").replace(/"/g, '""')}"`,
+      `"${p.propertyCategory || ""}"`,
       `"${p.listingType || ""}"`,
       `"${p.county || ""}"`,
       `"${p.estate || ""}"`,
       p.price || 0,
       p.bedrooms || 0,
-      `"${p.status || "vacant"}"`,
+      `"${p.status || "available"}"`,
     ]);
-
-    const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([[headers.join(","), ...rows.map((r) => r.join(","))].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `properties_export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
+    link.download = `oasis-listings-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
-    document.body.removeChild(link);
     URL.revokeObjectURL(url);
-
-    toast.success("Property list exported to CSV!");
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6"
-    >
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2.5 tracking-tight">
-            <Building2 className="w-7 h-7 text-primary" />
-            Property Portfolio
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Search, compare, and view detailed listing records across all regions.
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      {/* Search hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[color-mix(in_oklch,var(--primary),transparent_88%)] via-card to-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_40%)] p-5 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl"
+        />
+        <div className="relative max-w-3xl">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-background/70 px-3 py-1 text-xs font-semibold text-primary backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5" /> Verified landlords and agents
+          </p>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-4xl">Find your next home</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
+            Search by area, budget and bedrooms. Save the homes you like and book a viewing.
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={handleExportCSV}
-          disabled={loading || properties.length === 0}
-          className="gap-2 rounded-xl h-10 self-start sm:self-auto shadow-xs"
+        <form
+          onSubmit={handleQuickSearch}
+          className="relative mt-5 grid gap-2.5 rounded-2xl border border-border bg-background/90 p-2.5 shadow-sm backdrop-blur sm:grid-cols-[1.6fr_1fr_0.8fr_auto] sm:items-center"
+          role="search"
         >
-          <Download className="w-4 h-4 text-muted-foreground" />
-          Export CSV
-        </Button>
-      </div>
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              name="keyword"
+              value={filters.keyword}
+              onChange={handleInputChange}
+              placeholder="Area, estate or building"
+              aria-label="Area, estate or building"
+              className="h-10 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0 sm:border-r sm:rounded-none"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:contents">
+            <NativeSelect
+              icon={Wallet}
+              aria-label="Budget"
+              value={filters.maxPrice}
+              onChange={(e) => setField("maxPrice", e.target.value)}
+            >
+              {BUDGETS.map((b) => (
+                <option key={b.value} value={b.value}>
+                  {b.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              icon={BedDouble}
+              aria-label="Bedrooms"
+              value={filters.bedrooms}
+              onChange={(e) => setField("bedrooms", e.target.value)}
+            >
+              <option value="all">Any beds</option>
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={String(n)}>
+                  {n}+ beds
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" className="h-10 flex-1 gap-2 px-5 sm:flex-none">
+              <Search className="h-4 w-4" /> Search
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="relative h-10 gap-2"
+              onClick={() => {
+                setFilters(applied);
+                setSheetOpen(true);
+              }}
+              aria-label="More filters"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              <span className="sm:hidden lg:inline">Filters</span>
+              {moreFilterCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                  {moreFilterCount}
+                </span>
+              )}
+            </Button>
+          </div>
+        </form>
 
-      {/* Filter Form Component */}
-      <FilterForm
-        filters={filters}
-        onInputChange={handleInputChange}
-        onSearch={handleSearch}
-        onReset={handleReset}
-      />
+        <div className="relative mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {["For Rent", "For Sale"].map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => apply({ ...applied, listingType: applied.listingType === t ? "all" : t })}
+              className={cn(
+                "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                applied.listingType === t
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background/70 text-text-secondary hover:bg-background"
+              )}
+            >
+              {t === "For Rent" ? "To rent" : "To buy"}
+            </button>
+          ))}
+          <span className="mx-1 w-px shrink-0 bg-border" aria-hidden="true" />
+          {POPULAR_AREAS.map((area) => (
+            <button
+              key={area}
+              type="button"
+              onClick={() => apply({ ...applied, keyword: area })}
+              className={cn(
+                "shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                applied.keyword === area
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {area}
+            </button>
+          ))}
+        </div>
+      </section>
 
-      {/* Results Meta Bar */}
-      {!loading && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground px-1">
-          <p>
-            Showing <span className="font-bold text-foreground">{properties.length}</span>{" "}
-            {properties.length === 1 ? "property listing" : "property listings"}
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {loading ? (
+              "Searching…"
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">{properties.length}</span>{" "}
+                {properties.length === 1 ? "home" : "homes"}
+              </>
+            )}
           </p>
-          {properties.length > 0 && (
-            <Badge variant="secondary" className="gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
-              <Sparkles className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Live Market Data
-            </Badge>
+          {chips.map(([key, value]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => removeChip(key)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-foreground hover:bg-muted"
+              aria-label={`Remove filter ${CHIP_LABELS[key](value)}`}
+            >
+              {CHIP_LABELS[key](value)} <X className="h-3 w-3 text-muted-foreground" />
+            </button>
+          ))}
+          {chips.length > 1 && (
+            <button type="button" onClick={handleReset} className="text-xs font-medium text-primary hover:underline">
+              Clear all
+            </button>
           )}
         </div>
-      )}
 
-      {/* Main Grid View */}
+        <div className="flex items-center gap-2">
+          <label className="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 accent-[var(--primary)]"
+              checked={applied.available === "true"}
+              onChange={(e) => apply({ ...applied, available: e.target.checked ? "true" : "" })}
+            />
+            Available now
+          </label>
+          <NativeSelect
+            icon={ArrowUpDown}
+            aria-label="Sort homes"
+            className="w-48"
+            value={applied.sort}
+            onChange={(e) => apply({ ...applied, sort: e.target.value })}
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </NativeSelect>
+          {isManagerRole(user?.role) && (
+            <Button
+              variant="outline"
+              size="icon-lg"
+              onClick={handleExportCSV}
+              disabled={loading || !properties.length}
+              title="Export to CSV"
+              aria-label="Export to CSV"
+            >
+              <Download className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Results */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i} className="rounded-2xl p-4 space-y-4 border border-border bg-card">
-              <Skeleton className="w-full h-48 rounded-xl" />
-              <Skeleton className="h-5 w-3/4 rounded" />
-              <Skeleton className="h-4 w-1/2 rounded" />
-              <div className="flex justify-between items-center pt-2">
-                <Skeleton className="h-6 w-1/3 rounded" />
-                <Skeleton className="h-9 w-24 rounded-xl" />
+            <Card key={i} className="gap-3 overflow-hidden rounded-2xl p-0">
+              <Skeleton className="aspect-[4/3] w-full rounded-none" />
+              <div className="space-y-2 p-4">
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
               </div>
             </Card>
           ))}
         </div>
       ) : properties.length === 0 ? (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="my-8"
-        >
-          <Card className="p-10 text-center space-y-4 max-w-lg mx-auto border-border bg-card">
-            <div className="w-16 h-16 bg-muted text-muted-foreground rounded-2xl flex items-center justify-center mx-auto">
-              <SearchX className="w-8 h-8" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-foreground">
-                No matching properties found
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                We couldn’t find any properties matching your search criteria. Try adjusting your filters.
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              onClick={handleReset}
-              className="gap-2 rounded-xl text-primary bg-primary/10 hover:bg-primary/20"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset All Filters
-            </Button>
-          </Card>
-        </motion.div>
+        <Card className="mx-auto max-w-lg items-center gap-3 p-10 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <SearchX className="h-7 w-7" />
+          </div>
+          <h2 className="text-lg font-bold text-foreground">No homes match yet</h2>
+          <p className="text-sm text-muted-foreground">
+            Try a nearby area, a higher budget or fewer filters. New homes are listed every week.
+          </p>
+          <Button variant="secondary" onClick={handleReset} className="gap-2">
+            <RotateCcw className="h-4 w-4" /> Clear filters
+          </Button>
+        </Card>
       ) : (
         <AnimatePresence mode="popLayout">
-          <motion.div
-            layout
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          >
+          <motion.div layout className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property, idx) => (
               <motion.div
-                key={property._id || property.id || idx}
+                key={property._id || idx}
                 layout
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.25, delay: idx * 0.03 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.25, delay: Math.min(idx, 8) * 0.03 }}
               >
                 <PropertyCard property={property} />
               </motion.div>
@@ -237,7 +407,27 @@ const PropertyList = () => {
           </motion.div>
         </AnimatePresence>
       )}
-    </motion.div>
+
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent side="right" className="overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-primary" /> Filters
+            </SheetTitle>
+            <SheetDescription>Location, type of home, size and price.</SheetDescription>
+          </SheetHeader>
+          <div className="px-5 pb-0">
+            <FilterForm
+              embedded
+              filters={filters}
+              onInputChange={handleInputChange}
+              onSearch={handleSheetSearch}
+              onReset={handleReset}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
   );
 };
 

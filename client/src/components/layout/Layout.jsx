@@ -1,3 +1,4 @@
+import { routeMeta } from "./routeMeta";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -32,19 +33,8 @@ const Layout = () => {
   }, []);
 
   const breadcrumb = useMemo(() => {
-    if (pathname === "/") return "Workspace / Property Portfolio";
-
-    const segments = pathname
-      .replace(/^\//, "")
-      .split("/")
-      .filter(Boolean)
-      .map((segment) =>
-        segment
-          .replace(/-/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase())
-      );
-
-    return `Workspace / ${segments.join(" / ")}`;
+    const meta = routeMeta(pathname);
+    return `${meta.section} / ${meta.title}`;
   }, [pathname]);
 
   // Lock scroll when mobile menu is open

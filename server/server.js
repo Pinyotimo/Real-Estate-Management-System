@@ -4,6 +4,12 @@ const cors = require("cors");
 const path = require("path");
 const connectDB = require("./config/db");
 
+// The auth code has a development fallback secret. Never run production on it.
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+  console.error("JWT_SECRET must be set in production.");
+  process.exit(1);
+}
+
 // 1. Explicitly import models to register schemas with Mongoose on boot
 require("./models/User");
 require("./models/Property");

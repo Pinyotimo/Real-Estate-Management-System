@@ -134,6 +134,8 @@ const getProperties = async (req, res) => {
 
     const properties = await Property.find(query)
       .populate("user", "name username phone profilePicture role")
+      // Tenant and money fields are private to the people managing the unit.
+      .select("-tenantName -tenantPhone -tenantUser -rentPaid -rentArrears -electricityMeter -wifiStatus -repairNotes")
       .sort(SORTS[sort] || SORTS.newest);
 
     res.status(200).json({
@@ -160,10 +162,11 @@ const getPropertyById = async (req, res) => {
         .json({ success: false, message: "Property not found" });
     }
 
-    const property = await Property.findById(id).populate(
-      "user",
-      "name username email phone profilePicture role"
-    );
+    const property = await Property.findById(id)
+      .populate("user", "name username email phone profilePicture role")
+      .populate("agent", "name email phone profilePicture role onboarding.businessName")
+      .populate("landlord", "name profilePicture role onboarding.businessName")
+      .select("-tenantName -tenantPhone -tenantUser -rentPaid -rentArrears -electricityMeter -wifiStatus -repairNotes");
 
     if (!property) {
       return res

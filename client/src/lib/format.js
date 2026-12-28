@@ -21,10 +21,10 @@ export const formatDate = (value, opts = { day: "numeric", month: "short", year:
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-KE", opts);
 };
 
-export const formatPeriod = (period) => {
+export const formatPeriod = (period, short = false) => {
   if (!period) return "";
   const [y, m] = period.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-KE", { month: "long", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString("en-KE", { month: short ? "short" : "long", year: "numeric" });
 };
 
 export const timeAgo = (value) => {

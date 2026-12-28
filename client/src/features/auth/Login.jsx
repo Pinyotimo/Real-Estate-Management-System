@@ -40,7 +40,9 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || "/";
+  const from = location.state?.from
+    ? `${location.state.from.pathname}${location.state.from.search || ""}`
+    : null;
 
   const handleLoginSubmit = async (loginEmail, loginPassword) => {
     setError("");
@@ -49,7 +51,9 @@ const Login = () => {
     try {
       const result = await login(loginEmail, loginPassword);
       if (result?.success) {
-        navigate(from, { replace: true });
+        // Go back to the page that asked for sign-in; otherwise login() already
+        // sent the user to their own home for their role.
+        if (from) navigate(from, { replace: true });
       } else {
         setError(
           result?.error || "Invalid email or password. Please try again."
@@ -86,8 +90,8 @@ const Login = () => {
       <div className="grid w-full flex-1 items-stretch lg:grid-cols-[1.05fr_1fr]">
         <div className="hidden lg:block">
           <AuthScene
-            badge="Secure property operations"
-            title="Manage listings, tenants, payments, and service requests."
+            badge="Welcome back to Oasis"
+            title="Your home, rent and repairs, all in one place."
             subtitle="A focused workspace for administrators, agents, landlords, and residents — with role-based access and a full audit trail."
           />
         </div>

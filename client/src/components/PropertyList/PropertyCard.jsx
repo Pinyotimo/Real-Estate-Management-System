@@ -1,20 +1,22 @@
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { Bed, Bath, MapPin, Heart, Home, ArrowRight } from "lucide-react";
+import { Bath, BedDouble, Heart, ImageOff, MapPin, Ruler, ShieldCheck } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useFavourites } from "@/context/FavouritesContext";
+import { formatKES } from "@/lib/format";
+import { bedroomLabel, isForSale, statusOf } from "@/components/property/status";
+import { cn } from "@/lib/utils";
 
-const PropertyCard = ({ property, onSave, isSaved }) => {
+const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
   const { isFavourite, toggleFavourite } = useFavourites();
 
   const {
     _id,
     id,
-    title = "Untitled Property",
+    title = "Untitled property",
     price = 0,
     images = [],
     estate,
@@ -23,188 +25,124 @@ const PropertyCard = ({ property, onSave, isSaved }) => {
     houseType,
     bedrooms,
     bathrooms,
-    status = "vacant",
+    squareMeters,
+    depositMonths,
   } = property || {};
 
   const propertyId = _id || id;
-  const activeSaved = isSaved !== undefined ? isSaved : isFavourite(propertyId);
-  const imageUrl = images && images.length > 0 ? images[0] : null;
-  const locationText = estate && county ? `${estate}, ${county}` : location || "Location N/A";
-  const isVacant = status?.toLowerCase() === "vacant";
-
-  const formattedPrice = new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(price || 0);
+  const saved = isSaved !== undefined ? isSaved : isFavourite(propertyId);
+  const imageUrl = images?.[0] || null;
+  const locationText = [estate, county].filter(Boolean).join(", ") || location || "Location not set";
+  const status = statusOf(property);
+  const sale = isForSale(property);
+  const bedsRaw = bedroomLabel(bedrooms, houseType);
+  const beds = bedsRaw && bedsRaw !== houseType ? bedsRaw : null;
 
   const handleSaveClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-
     toggleFavourite(property);
-
-    if (onSave) {
-      onSave(property);
-    }
+    if (onSave) onSave(property);
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="h-full"
-    >
-      <Card className="card-surface card-hover card-accent group relative flex h-full flex-col overflow-hidden rounded-2xl">
-        {/* Image Frame & Overlays */}
-        <div className="card-media relative h-56 w-full sm:h-64 lg:h-60">
+    <Card className="card-surface card-hover group relative flex h-full flex-col overflow-hidden rounded-2xl p-0 gap-0">
+      <Link
+        to={`/properties/${propertyId}`}
+        className="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
+      >
+        <div className={cn("card-media relative w-full overflow-hidden bg-muted", compact ? "aspect-[16/10]" : "aspect-[4/3]")}>
           {imageUrl ? (
             <img
               src={imageUrl}
               alt={title}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-muted-foreground/40 bg-secondary/30">
-              <Home className="h-12 w-12 stroke-[1.5]" />
-            </div>
-          )}
+          ) : null}
+          <div className="absolute inset-0 -z-0 flex items-center justify-center text-muted-foreground/40">
+            {!imageUrl && <ImageOff className="h-10 w-10" strokeWidth={1.5} />}
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/35 to-transparent" />
 
-          {/* Top Scrim Gradient for Contrast */}
-          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 via-black/10 to-transparent pointer-events-none" />
-
-          {/* Status Badge */}
-          <span
-            className={`card-chip absolute left-3 top-3 z-10 ${
-              isVacant
-                ? "text-emerald-700 dark:text-emerald-300"
-                : "text-amber-700 dark:text-amber-300"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                isVacant ? "bg-emerald-500" : "bg-amber-500"
-              }`}
-            />
-            {isVacant ? "Vacant" : "Occupied"}
+          <span className={cn("card-chip absolute left-3 top-3 z-10", status.text)}>
+            <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
+            {status.label}
           </span>
-
-          {/* Animated Favorite Button */}
-          <motion.div
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            className="absolute top-3 right-3 z-10"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="h-8 w-8 rounded-full bg-background/80 backdrop-blur-md border border-border/50 hover:bg-background shadow-xs text-foreground cursor-pointer"
-              onClick={handleSaveClick}
-              aria-label={activeSaved ? "Remove from favourites" : "Save property"}
-              title={activeSaved ? "Remove from favourites" : "Save property"}
-            >
-              <motion.div
-                animate={activeSaved ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-                transition={{ duration: 0.25 }}
-              >
-                <Heart
-                  className={`h-4 w-4 transition-colors ${
-                    activeSaved
-                      ? "fill-rose-500 text-rose-500"
-                      : "text-muted-foreground hover:text-rose-500"
-                  }`}
-                />
-              </motion.div>
-            </Button>
-          </motion.div>
+          {sale && (
+            <span className="card-chip absolute left-3 bottom-3 z-10 text-foreground">For sale</span>
+          )}
         </div>
 
-        {/* Content Body */}
-        <div className="flex flex-col flex-1 p-5 justify-between space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-semibold text-base text-foreground line-clamp-1 group-hover:text-brand-blue transition-colors">
-                {title}
-              </h3>
+        <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-baseline gap-1">
+              <span className="text-lg font-bold tracking-tight text-foreground">{formatKES(price)}</span>
+              {!sale && <span className="text-xs text-muted-foreground">/ month</span>}
             </div>
-
-            <div className="text-xl font-bold text-foreground tracking-tight">
-              {formattedPrice}
-              <span className="text-xs font-normal text-muted-foreground ml-1">
-                / month
-              </span>
-            </div>
-
-            {/* Location Pin */}
-            <div className="flex items-center text-xs text-muted-foreground gap-1.5 pt-0.5">
-              <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0 stroke-[2]" />
+            <h3 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+              {title}
+            </h3>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{locationText}</span>
-            </div>
+            </p>
           </div>
 
-          {/* Property Features */}
-          <div className="card-divider" />
-          <div className="flex flex-wrap items-center gap-2 pt-3">
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
             {houseType && (
-              <Badge
-                variant="outline"
-                className="text-[11px] font-medium capitalize bg-muted/30 border-border/80"
-              >
+              <Badge variant="outline" className="h-5 rounded-md px-1.5 text-[11px] font-medium">
                 {houseType}
               </Badge>
             )}
-            {bedrooms > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md">
-                <Bed className="h-3.5 w-3.5 stroke-[2]" />
-                {bedrooms} {bedrooms === 1 ? "Bed" : "Beds"}
+            {beds && (
+              <span className="inline-flex items-center gap-1">
+                <BedDouble className="h-3.5 w-3.5" /> {beds}
               </span>
             )}
             {bathrooms > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md">
-                <Bath className="h-3.5 w-3.5 stroke-[2]" />
-                {bathrooms} {bathrooms === 1 ? "Bath" : "Baths"}
+              <span className="inline-flex items-center gap-1">
+                <Bath className="h-3.5 w-3.5" /> {bathrooms}
+              </span>
+            )}
+            {squareMeters > 0 && !compact && (
+              <span className="inline-flex items-center gap-1">
+                <Ruler className="h-3.5 w-3.5" /> {squareMeters} m²
+              </span>
+            )}
+            {!sale && depositMonths !== undefined && !compact && (
+              <span className="inline-flex items-center gap-1" title="Deposit">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {depositMonths === 0 ? "No deposit" : `${depositMonths} mo deposit`}
               </span>
             )}
           </div>
-
-          {/* Primary Action Button */}
-          <div className="pt-1">
-            <Button
-              asChild
-              className="w-full gap-2 text-xs font-semibold h-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
-            >
-              <Link to={`/properties/${propertyId}`}>
-                View Details
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Button>
-          </div>
         </div>
-      </Card>
-    </motion.div>
+      </Link>
+
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.85 }}
+        onClick={handleSaveClick}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove ${title} from saved homes` : `Save ${title}`}
+        title={saved ? "Saved" : "Save home"}
+        className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-xs backdrop-blur-md transition-colors hover:bg-background"
+      >
+        <Heart className={cn("h-4 w-4 transition-colors", saved ? "fill-rose-500 text-rose-500" : "text-muted-foreground")} />
+      </motion.button>
+    </Card>
   );
 };
 
 PropertyCard.propTypes = {
-  property: PropTypes.shape({
-    _id: PropTypes.string,
-    id: PropTypes.string,
-    title: PropTypes.string,
-    price: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    images: PropTypes.arrayOf(PropTypes.string),
-    estate: PropTypes.string,
-    county: PropTypes.string,
-    location: PropTypes.string,
-    houseType: PropTypes.string,
-    bedrooms: PropTypes.number,
-    bathrooms: PropTypes.number,
-    status: PropTypes.string,
-  }).isRequired,
+  property: PropTypes.object.isRequired,
   onSave: PropTypes.func,
   isSaved: PropTypes.bool,
+  compact: PropTypes.bool,
 };
 
 export default PropertyCard;

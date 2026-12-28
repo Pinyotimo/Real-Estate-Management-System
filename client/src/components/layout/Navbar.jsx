@@ -6,21 +6,7 @@ import { Search, User, Settings, LogOut, ChevronDown, Menu } from "lucide-react"
 import { AuthContext } from "../../context/AuthContext";
 import NotificationBell from "../Notifications/NotificationBell";
 import ThemeToggle from "../ThemeToggle";
-
-const routeTitles = {
-  "/": "Property Portfolio",
-  "/add": "Add Property",
-  "/my-properties": "My Properties",
-  "/admin": "Admin Dashboard",
-  "/agent-dashboard": "Agent Dashboard",
-  "/tenant-dashboard": "Tenant Portal",
-  "/notifications": "Notifications",
-  "/profile": "My Profile",
-  "/settings": "Settings",
-  "/login": "Sign In",
-  "/register": "Create Account",
-  "/landing": "Welcome",
-};
+import { routeMeta } from "./routeMeta";
 
 const getInitials = (name = "Guest") =>
   name
@@ -38,9 +24,13 @@ const Navbar = ({ breadcrumb = "Workspace", onToggleSidebar }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const pageTitle =
-    routeTitles[pathname] ||
-    (pathname.startsWith("/properties/") ? "Property Details" : "Workspace");
+  const pageTitle = routeMeta(pathname).title;
+  const [query, setQuery] = useState("");
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/?keyword=${encodeURIComponent(q)}` : "/");
+  };
 
   useEffect(() => {
     if (!isDropdownOpen) return undefined;
@@ -111,15 +101,17 @@ const Navbar = ({ breadcrumb = "Workspace", onToggleSidebar }) => {
         {/* Right Section: Actions & User Dropdown */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Search Bar */}
-          <div className="relative hidden w-48 items-center md:flex lg:w-64">
+          <form role="search" onSubmit={handleSearch} className="relative hidden w-48 items-center md:flex lg:w-64">
             <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
             <input
               type="search"
-              placeholder="Search properties, tenants..."
-              aria-label="Search properties and tenants"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search homes by area…"
+              aria-label="Search homes by area"
               className="w-full rounded-xl border border-transparent bg-surface-soft py-1.5 pl-9 pr-3 text-xs text-foreground transition-all placeholder:text-muted-foreground focus:border-brand-blue focus:bg-card focus:outline-none focus:ring-2 focus:ring-brand-blue/20"
             />
-          </div>
+          </form>
 
           {/* Theme toggle */}
           <ThemeToggle />

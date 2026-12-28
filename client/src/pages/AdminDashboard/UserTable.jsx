@@ -130,6 +130,7 @@ const UserTable = ({
                     aria-label={`Change role for ${userName}`}
                   >
                     <option value="tenant">Tenant</option>
+                    <option value="landlord">Landlord</option>
                     <option value="agent">Agent</option>
                     <option value="admin">Admin</option>
                   </select>
