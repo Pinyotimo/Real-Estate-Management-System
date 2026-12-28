@@ -131,7 +131,7 @@ const ProfilePage = () => {
   return (
     <div className="dashboard-shell space-y-6">
       <div className="flex items-center gap-3">
-        <User className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
+        <User className="w-7 h-7 text-primary" />
         <h1 className="dashboard-title">My Profile</h1>
       </div>
 
@@ -143,10 +143,10 @@ const ProfilePage = () => {
               <img
                 src={profilePicturePreview}
                 alt={user?.name || "Profile"}
-                className="w-24 h-24 rounded-full object-cover border-4 border-indigo-600 shadow-md"
+                className="w-24 h-24 rounded-full object-cover border-4 border-primary shadow-md"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-bold text-2xl flex items-center justify-center border-4 border-indigo-600 shadow-md">
+              <div className="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border-4 border-primary shadow-md">
                 {getInitials(user?.name)}
               </div>
             )}
@@ -154,7 +154,7 @@ const ProfilePage = () => {
             {/* Picture Upload Trigger Button */}
             <label
               htmlFor="profile-picture-input"
-              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer border-2 border-white dark:border-slate-800 transition-colors shadow"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center cursor-pointer border-2 border-card transition-colors shadow"
               title="Upload profile picture"
             >
               <Camera className="w-4 h-4" />
@@ -170,15 +170,15 @@ const ProfilePage = () => {
           </div>
 
           <div>
-            <div className="font-bold text-lg text-slate-800 dark:text-slate-100">
+            <div className="font-bold text-lg text-foreground">
               {user?.name || "User Name"}
             </div>
             {formData.username && (
-              <div className="text-sm text-slate-500 dark:text-slate-400">
+              <div className="text-sm text-muted-foreground">
                 @{formData.username}
               </div>
             )}
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 mt-2 border border-indigo-200 dark:border-indigo-800 capitalize">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary mt-2 border border-primary/25 capitalize">
               <BadgeCheck className="w-3.5 h-3.5" />
               {user?.role || "User"}
             </span>
@@ -230,7 +230,7 @@ const ProfilePage = () => {
                 disabled={saving}
                 placeholder="John Doe"
               />
-              <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 pointer-events-none" />
             </div>
           </div>
 
@@ -250,7 +250,7 @@ const ProfilePage = () => {
                 disabled={saving}
                 placeholder="johndoe"
               />
-              <AtSign className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <AtSign className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 pointer-events-none" />
             </div>
             <span className="dashboard-subtitle mt-1 block">
               {formData.username
@@ -276,7 +276,7 @@ const ProfilePage = () => {
                 disabled={saving}
                 placeholder="you@example.com"
               />
-              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 pointer-events-none" />
             </div>
             <span className="dashboard-subtitle mt-1 block">
               Used for account recovery and platform notifications.
@@ -299,20 +299,20 @@ const ProfilePage = () => {
                 className="dashboard-input pl-10"
                 disabled={saving}
               />
-              <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 pointer-events-none" />
             </div>
           </div>
 
           {/* Selected File Banner */}
           {profilePicture && (
-            <div className="flex items-center justify-between p-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 rounded-lg text-xs text-indigo-700 dark:text-indigo-300">
+            <div className="flex items-center justify-between p-3 bg-primary/10 border border-primary/25 rounded-lg text-xs text-primary">
               <span className="truncate">
                 ✓ New picture selected: <strong>{profilePicture.name}</strong>
               </span>
               <button
                 type="button"
                 onClick={handleClearSelectedImage}
-                className="p-1 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                 title="Cancel image selection"
               >
                 <Trash2 className="w-4 h-4" />

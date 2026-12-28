@@ -61,7 +61,7 @@ const Alert = ({
       {dismissible && onClose && (
         <button
           type="button"
-          className={`flex-shrink-0 rounded-md p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/10 ${variantStyle.iconColor}`}
+          className={`flex-shrink-0 rounded-md p-1 transition-colors hover:bg-black/5 ${variantStyle.iconColor}`}
           onClick={onClose}
           aria-label="Dismiss alert"
         >

@@ -39,7 +39,7 @@ const AdminStats = ({
       title: "Active Agents",
       value: (stats?.totalAgents || 0).toLocaleString(),
       icon: UserCheck,
-      badgeStyle: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      badgeStyle: "bg-primary/10 text-primary border-primary/20",
     },
     {
       id: "total-tenants",
@@ -53,7 +53,7 @@ const AdminStats = ({
       title: "Listed Properties",
       value: Number(totalListings || 0).toLocaleString(),
       icon: Building2,
-      badgeStyle: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
+      badgeStyle: "bg-primary/10 text-primary border-primary/20",
     },
     {
       id: "listed-value",

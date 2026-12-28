@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useMemo } from "react";
+import { useEffect, useRef, useCallback, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import {
   ChevronLeft,
@@ -12,10 +12,17 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import PropertyArt from "@/components/property/PropertyArt";
 
 const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
   const containerRef = useRef(null);
   const activeThumbRef = useRef(null);
+  // Photos that failed to load show the drawn scene instead of a broken box
+  const [failed, setFailed] = useState({});
+  const markFailed = (url) => setFailed((f) => (f[url] ? f : { ...f, [url]: true }));
+  const art = (cls) => (
+    <PropertyArt seed={String(property?._id || property?.id || "oasis")} houseType={property?.houseType} className={cls} />
+  );
 
   // Aggregate images and videos safely
   const allMedia = useMemo(() => {
@@ -109,7 +116,7 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
       className="space-y-4 outline-none group focus-visible:ring-2 focus-visible:ring-primary/20 rounded-3xl"
     >
       {/* Main Media Showcase Container */}
-      <div className="relative w-full h-[320px] sm:h-[420px] lg:h-[480px] bg-black rounded-3xl overflow-hidden border border-border shadow-md flex items-center justify-center group/viewer">
+      <div className="relative w-full h-[320px] sm:h-[420px] lg:h-[480px] bg-muted rounded-3xl overflow-hidden border border-border shadow-md flex items-center justify-center group/viewer">
         {activeMedia ? (
           isVideo(activeMedia) ? (
             <video
@@ -121,20 +128,16 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
               aria-label="Property video preview"
             />
           ) : (
-            <img
-              src={activeMedia.url}
-              alt="Property showcase view"
-              className="w-full h-full object-cover select-none transition-all duration-300"
-              onError={(e) => {
-                e.target.style.display = "none";
-                e.target.parentElement.innerHTML = `
-                  <div class="flex flex-col items-center gap-2 text-muted-foreground">
-                    <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                    <span class="text-xs font-medium">Failed to load main image</span>
-                  </div>
-                `;
-              }}
-            />
+            failed[activeMedia.url] ? (
+              art("h-full w-full")
+            ) : (
+              <img
+                src={activeMedia.url}
+                alt="Property showcase view"
+                className="w-full h-full object-cover select-none transition-all duration-300"
+                onError={() => markFailed(activeMedia.url)}
+              />
+            )
           )
         ) : (
           <div className="text-center text-muted-foreground text-sm">
@@ -234,18 +237,17 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
                       </div>
                     </div>
                   ) : (
-                    <img
-                      src={item.url}
-                      alt={`Thumbnail ${idx + 1}`}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.style.display = "none";
-                        e.target.parentElement.className +=
-                          " bg-muted flex items-center justify-center text-[10px] text-muted-foreground";
-                        e.target.parentElement.innerText = "Error";
-                      }}
-                    />
+                    failed[item.url] ? (
+                      art("h-full w-full")
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt={`Thumbnail ${idx + 1}`}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                        onError={() => markFailed(item.url)}
+                      />
+                    )
                   )}
                 </button>
               );
