@@ -1,17 +1,27 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { Bath, BadgeCheck, BedDouble, Heart, ImageOff, MapPin, Ruler, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Bath, BadgeCheck, BedDouble, Camera, Heart, Home, MapPin, Ruler, Wallet } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import PropertyArt from "@/components/property/PropertyArt";
 import { useFavourites } from "@/context/FavouritesContext";
 import { formatKES } from "@/lib/format";
-import { bedroomLabel, isForSale, statusOf } from "@/components/property/status";
+import { bedroomLabel, isForSale, moveInCost, statusOf } from "@/components/property/status";
 import { cn } from "@/lib/utils";
+
+const Spec = ({ icon: Icon, children, title }) => (
+  <span title={title} className="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1 text-[11.5px] font-medium text-foreground/80">
+    <Icon className="h-3.5 w-3.5 text-primary" />
+    {children}
+  </span>
+);
+Spec.propTypes = { icon: PropTypes.elementType.isRequired, children: PropTypes.node, title: PropTypes.string };
 
 const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
   const { isFavourite, toggleFavourite } = useFavourites();
+  const [imgFailed, setImgFailed] = useState(false);
 
   const {
     _id,
@@ -27,16 +37,19 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
     bathrooms,
     squareMeters,
     depositMonths,
+    user: lister,
   } = property || {};
 
   const propertyId = _id || id;
   const saved = isSaved !== undefined ? isSaved : isFavourite(propertyId);
-  const imageUrl = images?.[0] || null;
+  const imageUrl = !imgFailed ? images?.[0] || null : null;
   const locationText = [estate, county].filter(Boolean).join(", ") || location || "Location not set";
   const status = statusOf(property);
   const sale = isForSale(property);
   const bedsRaw = bedroomLabel(bedrooms, houseType);
   const beds = bedsRaw && bedsRaw !== houseType ? bedsRaw : null;
+  const moveIn = moveInCost(property);
+  const photoCount = images?.length || 0;
 
   const handleSaveClick = (e) => {
     e.preventDefault();
@@ -46,85 +59,90 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
   };
 
   return (
-    <Card className="card-surface card-hover group relative flex h-full flex-col overflow-hidden rounded-2xl p-0 gap-0">
-      <Link
-        to={`/properties/${propertyId}`}
-        className="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
-      >
-        <div className={cn("card-media relative w-full overflow-hidden bg-muted", compact ? "aspect-[16/10]" : "aspect-[4/3]")}>
+    <Card className="group relative flex h-full flex-col gap-0 overflow-hidden rounded-3xl border-border/70 bg-card/90 p-0 shadow-sm ring-1 ring-black/[0.02] backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
+      <Link to={`/properties/${propertyId}`} className="flex h-full flex-col rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {/* Picture */}
+        <div className={cn("relative w-full overflow-hidden", compact ? "aspect-[16/10]" : "aspect-[4/3]")}>
           {imageUrl ? (
             <img
               src={imageUrl}
               alt={title}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+              onError={() => setImgFailed(true)}
             />
-          ) : null}
-          <div className="absolute inset-0 -z-0 flex items-center justify-center text-muted-foreground/40">
-            {!imageUrl && <ImageOff className="h-10 w-10" strokeWidth={1.5} />}
-          </div>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/35 to-transparent" />
+          ) : (
+            <PropertyArt seed={String(propertyId)} houseType={houseType} className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent via-45% to-black/10" />
 
-          <span className={cn("card-chip absolute left-3 top-3 z-10", status.text)}>
-            <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
-            {status.label}
-          </span>
-          <div className="absolute bottom-3 left-3 z-10 flex gap-1.5">
-            {sale && <span className="card-chip text-foreground">For sale</span>}
-            {property.verifiedLister && (
-              <span className="card-chip text-emerald-700 dark:text-emerald-300" title="Lister checked by Oasis">
-                <BadgeCheck className="h-3.5 w-3.5" /> Verified
-              </span>
-            )}
+          <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur dark:bg-slate-900/80 dark:text-slate-100">
+              <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
+              {status.label}
+            </span>
+            {sale && <span className="rounded-full bg-amber-400/95 px-2.5 py-1 text-[11px] font-bold text-amber-950 shadow-sm">For sale</span>}
+          </div>
+
+          <div className="absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-2">
+            <div className="min-w-0 text-white drop-shadow">
+              <p className="flex items-baseline gap-1 leading-none">
+                <span className="text-xl font-extrabold tracking-tight sm:text-2xl">{formatKES(price)}</span>
+                {!sale && <span className="text-xs font-medium text-white/80">/mo</span>}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-1.5">
+              {photoCount > 1 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                  <Camera className="h-3 w-3" /> {photoCount}
+                </span>
+              )}
+              {property.verifiedLister && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/95 px-2 py-1 text-[11px] font-semibold text-white shadow-sm" title="Lister checked by Oasis">
+                  <BadgeCheck className="h-3.5 w-3.5" /> Verified
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+        {/* Details */}
+        <div className={cn("flex flex-1 flex-col gap-3", compact ? "p-3.5" : "p-4 sm:p-5")}>
           <div className="min-w-0 space-y-1">
-            <div className="flex items-baseline gap-1">
-              <span className="text-lg font-bold tracking-tight text-foreground">{formatKES(price)}</span>
-              {!sale && <span className="text-xs text-muted-foreground">/ month</span>}
-            </div>
-            <h3 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
-              {title}
-            </h3>
+            <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">{title}</h3>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-primary/80" />
               <span className="truncate">{locationText}</span>
             </p>
           </div>
 
-          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-            {houseType && (
-              <Badge variant="outline" className="h-5 rounded-md px-1.5 text-[11px] font-medium">
-                {houseType}
-              </Badge>
-            )}
-            {beds && (
-              <span className="inline-flex items-center gap-1">
-                <BedDouble className="h-3.5 w-3.5" /> {beds}
-              </span>
-            )}
-            {bathrooms > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Bath className="h-3.5 w-3.5" /> {bathrooms}
-              </span>
-            )}
-            {squareMeters > 0 && !compact && (
-              <span className="inline-flex items-center gap-1">
-                <Ruler className="h-3.5 w-3.5" /> {squareMeters} m²
-              </span>
-            )}
-            {!sale && depositMonths !== undefined && !compact && (
-              <span className="inline-flex items-center gap-1" title="Deposit">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {depositMonths === 0 ? "No deposit" : `${depositMonths} mo deposit`}
-              </span>
-            )}
+          <div className="flex flex-wrap gap-1.5">
+            {houseType && <Spec icon={Home}>{houseType}</Spec>}
+            {beds && <Spec icon={BedDouble}>{beds}</Spec>}
+            {bathrooms > 0 && <Spec icon={Bath} title="Bathrooms">{bathrooms} bath{bathrooms === 1 ? "" : "s"}</Spec>}
+            {squareMeters > 0 && !compact && <Spec icon={Ruler}>{squareMeters} m²</Spec>}
           </div>
+
+          {!compact && (
+            <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-border pt-3">
+              {!sale && moveIn > 0 ? (
+                <div className="min-w-0">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">To move in</p>
+                  <p className="flex items-center gap-1 text-sm font-semibold text-foreground">
+                    <Wallet className="h-3.5 w-3.5 text-primary" /> {formatKES(moveIn)}
+                    <span className="truncate text-[11px] font-normal text-muted-foreground">
+                      · {depositMonths === 0 ? "no deposit" : `${depositMonths ?? 1} mo deposit`}
+                    </span>
+                  </p>
+                </div>
+              ) : (
+                <p className="truncate text-xs text-muted-foreground">{lister?.name ? `Listed by ${lister.name}` : "Oasis listing"}</p>
+              )}
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                View <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          )}
         </div>
       </Link>
 
@@ -135,9 +153,9 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
         aria-pressed={saved}
         aria-label={saved ? `Remove ${title} from saved homes` : `Save ${title}`}
         title={saved ? "Saved" : "Save home"}
-        className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-xs backdrop-blur-md transition-colors hover:bg-background"
+        className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm backdrop-blur transition-colors hover:bg-white dark:bg-slate-900/80 dark:text-slate-100"
       >
-        <Heart className={cn("h-4 w-4 transition-colors", saved ? "fill-rose-500 text-rose-500" : "text-muted-foreground")} />
+        <Heart className={cn("h-4 w-4 transition-colors", saved ? "fill-rose-500 text-rose-500" : "")} />
       </motion.button>
     </Card>
   );

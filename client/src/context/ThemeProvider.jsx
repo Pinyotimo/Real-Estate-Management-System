@@ -9,14 +9,10 @@ const ThemeContext = createContext(null);
  * both appearances.
  */
 export const THEMES = [
-  { value: "oasis", label: "Oasis", description: "Teal and sand, default" },
-  { value: "savanna", label: "Savanna", description: "Warm gold" },
+  { value: "oasis", label: "Oasis", description: "Teal and sand, the default" },
+  { value: "savanna", label: "Savanna", description: "Warm gold and clay" },
   { value: "daylight", label: "Daylight", description: "Clear blue" },
-  { value: "midnight", label: "Midnight", description: "Deep indigo" },
-  { value: "terracotta", label: "Terracotta", description: "Warm clay" },
-  { value: "forest", label: "Forest", description: "Calm green" },
-  { value: "plum", label: "Plum", description: "Rich purple" },
-  { value: "graphite", label: "Graphite", description: "Neutral slate" },
+  { value: "graphite", label: "Graphite", description: "Calm neutral slate" },
 ];
 
 export const MODES = ["light", "dark", "system"];

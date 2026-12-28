@@ -352,6 +352,7 @@
 
 [data-theme="daylight"] {
   --theme-hue: 222;
+  --oasis-sand: oklch(0.9 0.05 60);
   --brand-blue: oklch(0.53 0.13 250);
   --brand-blue-dark: oklch(0.44 0.12 250);
   --brand-light-blue: oklch(0.8 0.09 220);
@@ -363,6 +364,7 @@
 }
 
 [data-theme="daylight"].dark {
+  --oasis-sand: oklch(0.6 0.06 60);
   --brand-blue: oklch(0.78 0.11 220);
   --brand-blue-dark: oklch(0.68 0.11 225);
   --brand-light-blue: oklch(0.88 0.06 215);
@@ -373,100 +375,9 @@
   --accent-foreground: oklch(0.94 0.01 250);
 }
 
-[data-theme="midnight"] {
-  --theme-hue: 262;
-  --brand-blue: oklch(0.5 0.16 275);
-  --brand-blue-dark: oklch(0.4 0.14 280);
-  --brand-light-blue: oklch(0.82 0.09 260);
-  --brand-very-light-blue: oklch(0.94 0.04 275);
-  --primary: oklch(0.5 0.16 275);
-  --ring: oklch(0.5 0.16 275);
-  --accent: oklch(0.94 0.04 275);
-  --accent-foreground: oklch(0.36 0.08 280);
-}
-
-[data-theme="midnight"].dark {
-  --brand-blue: oklch(0.76 0.13 280);
-  --brand-blue-dark: oklch(0.66 0.12 285);
-  --brand-light-blue: oklch(0.88 0.07 265);
-  --brand-very-light-blue: oklch(0.32 0.06 280);
-  --primary: oklch(0.76 0.13 280);
-  --ring: oklch(0.76 0.13 280);
-  --accent: oklch(0.3 0.05 280);
-  --accent-foreground: oklch(0.94 0.02 275);
-}
-
-[data-theme="terracotta"] {
-  --theme-hue: 32;
-  --brand-blue: oklch(0.58 0.16 45);
-  --brand-blue-dark: oklch(0.48 0.14 40);
-  --brand-light-blue: oklch(0.86 0.08 70);
-  --brand-very-light-blue: oklch(0.96 0.04 70);
-  --primary: oklch(0.58 0.16 45);
-  --ring: oklch(0.58 0.16 45);
-  --accent: oklch(0.96 0.04 70);
-  --accent-foreground: oklch(0.4 0.08 40);
-}
-
-[data-theme="terracotta"].dark {
-  --brand-blue: oklch(0.78 0.12 55);
-  --brand-blue-dark: oklch(0.68 0.11 50);
-  --brand-light-blue: oklch(0.9 0.07 65);
-  --brand-very-light-blue: oklch(0.32 0.05 55);
-  --primary: oklch(0.78 0.12 55);
-  --ring: oklch(0.78 0.12 55);
-  --accent: oklch(0.32 0.05 55);
-  --accent-foreground: oklch(0.96 0.03 70);
-}
-
-[data-theme="forest"] {
-  --theme-hue: 160;
-  --brand-blue: oklch(0.5 0.13 155);
-  --brand-blue-dark: oklch(0.4 0.12 155);
-  --brand-light-blue: oklch(0.82 0.08 160);
-  --brand-very-light-blue: oklch(0.94 0.04 160);
-  --primary: oklch(0.5 0.13 155);
-  --ring: oklch(0.5 0.13 155);
-  --accent: oklch(0.94 0.04 160);
-  --accent-foreground: oklch(0.34 0.07 155);
-}
-
-[data-theme="forest"].dark {
-  --brand-blue: oklch(0.74 0.12 160);
-  --brand-blue-dark: oklch(0.64 0.11 160);
-  --brand-light-blue: oklch(0.88 0.07 160);
-  --brand-very-light-blue: oklch(0.3 0.05 160);
-  --primary: oklch(0.74 0.12 160);
-  --ring: oklch(0.74 0.12 160);
-  --accent: oklch(0.29 0.04 160);
-  --accent-foreground: oklch(0.94 0.02 160);
-}
-
-[data-theme="plum"] {
-  --theme-hue: 315;
-  --brand-blue: oklch(0.52 0.17 330);
-  --brand-blue-dark: oklch(0.42 0.15 330);
-  --brand-light-blue: oklch(0.84 0.09 320);
-  --brand-very-light-blue: oklch(0.95 0.04 330);
-  --primary: oklch(0.52 0.17 330);
-  --ring: oklch(0.52 0.17 330);
-  --accent: oklch(0.95 0.04 330);
-  --accent-foreground: oklch(0.38 0.09 330);
-}
-
-[data-theme="plum"].dark {
-  --brand-blue: oklch(0.76 0.13 330);
-  --brand-blue-dark: oklch(0.66 0.12 330);
-  --brand-light-blue: oklch(0.88 0.07 320);
-  --brand-very-light-blue: oklch(0.33 0.06 330);
-  --primary: oklch(0.76 0.13 330);
-  --ring: oklch(0.76 0.13 330);
-  --accent: oklch(0.32 0.06 330);
-  --accent-foreground: oklch(0.95 0.02 330);
-}
-
 [data-theme="graphite"] {
   --theme-hue: 220;
+  --oasis-sand: oklch(0.88 0.02 80);
   --brand-blue: oklch(0.45 0.04 230);
   --brand-blue-dark: oklch(0.35 0.04 230);
   --brand-light-blue: oklch(0.84 0.03 230);
@@ -478,6 +389,7 @@
 }
 
 [data-theme="graphite"].dark {
+  --oasis-sand: oklch(0.55 0.02 80);
   --brand-blue: oklch(0.76 0.03 230);
   --brand-blue-dark: oklch(0.66 0.03 230);
   --brand-light-blue: oklch(0.88 0.02 230);
@@ -881,26 +793,47 @@
 }
 
 /* App shell backdrop: a faint brand glow + grid behind every page. */
+/* App background: soft aurora in the theme's colours, a faint dot grid near the top,
+   and low dunes along the bottom edge. Fixed, so it stays put while content scrolls. */
 .app-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(55% 45% at 82% 0%, color-mix(in oklch, var(--brand-blue) 12%, transparent) 0%, transparent 70%),
-    radial-gradient(40% 35% at 0% 100%, color-mix(in oklch, var(--brand-light-blue) 10%, transparent) 0%, transparent 72%);
+    radial-gradient(42rem 30rem at 8% -6%, color-mix(in oklch, var(--primary) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(38rem 28rem at 96% 4%, color-mix(in oklch, var(--oasis-sand, var(--accent)) 55%, transparent) 0%, transparent 70%),
+    radial-gradient(50rem 26rem at 60% 110%, color-mix(in oklch, var(--primary) 10%, transparent) 0%, transparent 70%),
+    var(--background);
+}
+
+.dark .app-backdrop {
+  background:
+    radial-gradient(42rem 30rem at 8% -6%, color-mix(in oklch, var(--primary) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(38rem 28rem at 96% 4%, color-mix(in oklch, var(--oasis-sand, var(--accent)) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(50rem 26rem at 60% 110%, color-mix(in oklch, var(--primary) 12%, transparent) 0%, transparent 70%),
+    var(--background);
 }
 
 .app-backdrop::before {
   content: "";
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(color-mix(in oklch, var(--brand-blue) 7%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklch, var(--brand-blue) 7%, transparent) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 50% 0%, black 0%, transparent 68%);
-  opacity: 0.5;
+  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 14%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(70% 55% at 50% 0%, black 0%, transparent 75%);
+  opacity: 0.55;
+}
+
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 22vh;
+  min-height: 140px;
+  background: color-mix(in oklch, var(--primary) 9%, transparent);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'><path d='M0 120 C180 70 340 70 520 110 S860 170 1040 120 1300 60 1440 90 V200 H0Z' fill='black'/><path d='M0 160 C220 120 420 130 640 150 S1100 190 1440 140 V200 H0Z' fill='black' opacity='.6'/></svg>") bottom / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'><path d='M0 120 C180 70 340 70 520 110 S860 170 1040 120 1300 60 1440 90 V200 H0Z' fill='black'/><path d='M0 160 C220 120 420 130 640 150 S1100 190 1440 140 V200 H0Z' fill='black' opacity='.6'/></svg>") bottom / 100% 100% no-repeat;
 }
 
 /* Page transition helper (framer-motion mounts/unmounts). */
