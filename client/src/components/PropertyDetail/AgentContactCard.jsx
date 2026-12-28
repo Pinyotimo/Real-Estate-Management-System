@@ -61,10 +61,15 @@ const AgentContactCard = ({ agent }) => {
               <h3 className="text-base font-bold text-foreground truncate">
                 {agentName}
               </h3>
-              <ShieldCheck
-                className="w-4 h-4 text-primary shrink-0"
-                title="Verified Agent"
-              />
+              {agent.verified ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300" title="Checked and approved by Oasis">
+                  <ShieldCheck className="h-3 w-3" /> Verified
+                </span>
+              ) : (
+                <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300" title="Oasis hasn't checked this lister yet">
+                  Not verified
+                </span>
+              )}
             </div>
 
             {agent.username && (

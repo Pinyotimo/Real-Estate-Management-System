@@ -1,4 +1,5 @@
 import OasisLogo from "@/components/brand/OasisLogo";
+import DemoSignIn from "./DemoSignIn";
 import { useState, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -226,6 +227,8 @@ const Login = () => {
                     </Button>
                   </div>
                 </form>
+
+                <DemoSignIn className="mt-2" />
 
                 <p className="pt-1 text-center text-xs text-muted-foreground">
                   Don&apos;t have an account?{" "}

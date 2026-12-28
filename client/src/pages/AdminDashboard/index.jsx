@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { ShieldAlert, BarChart3, Users, Building, AlertOctagon } from "lucide-react";
+import { ShieldAlert, AlertOctagon } from "lucide-react";
 
 import AdminStats from "./AdminStats";
 import AdminTabs from "./AdminTabs";
@@ -11,95 +11,8 @@ import UserTable from "./UserTable";
 import SuspendedUsersTable from "./SuspendedUsersTable";
 import PropertiesTable from "./PropertiesTable";
 import AuditLogList from "./AuditLogList";
-import RevenueChart from "@/components/dashboard/RevenueChart";
+import PortfolioCharts from "@/components/charts/PortfolioCharts";
 import API from "../../api";
-
-// ----- MOCK DATA -----
-const mockStats = {
-  totalUsers: 45,
-  totalAgents: 12,
-  totalTenants: 33,
-};
-
-const mockUsers = [
-  {
-    _id: "1",
-    name: "Alice Smith",
-    email: "alice@example.com",
-    role: "admin",
-    createdAt: "2025-01-01T10:00:00Z",
-    lastActiveAt: "2025-01-15T14:30:00Z",
-  },
-  {
-    _id: "2",
-    name: "Bob Jones",
-    email: "bob@example.com",
-    role: "agent",
-    createdAt: "2025-01-02T09:00:00Z",
-    lastActiveAt: "2025-01-14T16:45:00Z",
-  },
-  {
-    _id: "3",
-    name: "Charlie Brown",
-    email: "charlie@example.com",
-    role: "tenant",
-    createdAt: "2025-01-03T08:30:00Z",
-    lastActiveAt: "2025-01-13T11:20:00Z",
-  },
-];
-
-const mockProperties = [
-  {
-    _id: "101",
-    title: "Beachfront Villa",
-    estate: "Malindi",
-    county: "Kilifi",
-    price: 15000000,
-    houseType: "Villa",
-    createdAt: "2025-01-10T12:00:00Z",
-  },
-  {
-    _id: "102",
-    title: "City Apartment",
-    estate: "Westlands",
-    county: "Nairobi",
-    price: 8500000,
-    houseType: "Apartment",
-    createdAt: "2025-01-12T09:15:00Z",
-  },
-  {
-    _id: "103",
-    title: "Riverside Bungalow",
-    estate: "Karen",
-    county: "Nairobi",
-    price: 22000000,
-    houseType: "Bungalow",
-    createdAt: "2025-01-14T11:45:00Z",
-  },
-];
-
-const mockSuspendedUsers = [];
-
-const mockAuditLogs = [
-  {
-    _id: "201",
-    actorName: "Alice Smith",
-    action: "Logged in",
-    createdAt: "2025-01-15T10:00:00Z",
-  },
-  {
-    _id: "202",
-    actorName: "Bob Jones",
-    action: "Created property listing 'Beachfront Villa'",
-    createdAt: "2025-01-14T15:30:00Z",
-  },
-  {
-    _id: "203",
-    actorName: "System",
-    action: "User Charlie Brown registered",
-    createdAt: "2025-01-13T08:30:00Z",
-  },
-];
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -111,72 +24,86 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchDashboardData = () => {
+  const fetchDashboardData = async () => {
     setLoading(true);
     setError("");
-    setTimeout(() => {
-      try {
-        setStats(mockStats);
-        setUsers(mockUsers);
-        setProperties(mockProperties);
-        setSuspendedUsers(mockSuspendedUsers);
-        setAuditLogs(mockAuditLogs);
-      } catch (err) {
-        setError("Failed to load mock data.");
-        toast.error("Failed to load dashboard data");
-      } finally {
-        setLoading(false);
-      }
-    }, 500);
+    try {
+      const [st, us, su, pr, lg] = await Promise.all([
+        API.get("/admin/stats"),
+        API.get("/admin/users"),
+        API.get("/admin/users/suspended"),
+        API.get("/properties"),
+        API.get("/admin/audit-logs"),
+      ]);
+      setStats(st.data.data);
+      setUsers(us.data.data || []);
+      setSuspendedUsers(su.data.data || []);
+      setProperties(pr.data.data || []);
+      setAuditLogs(lg.data.data || []);
+    } catch (err) {
+      setError(err.response?.data?.message || "We couldn't load the admin data.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
-  // ---- Interactive Handlers with Toast Feedback ----
+  const refreshLogs = () =>
+    API.get("/admin/audit-logs")
+      .then(({ data }) => setAuditLogs(data.data || []))
+      .catch(() => {});
 
-  const handleRoleChange = (userId, newRole) => {
-    setUsers(users.map((u) => (u._id === userId ? { ...u, role: newRole } : u)));
-    toast.success(`Role updated to ${newRole}`);
-  };
-
-  const handleDeleteUser = (userId) => {
-    if (window.confirm("Delete user permanently?")) {
-      setUsers(users.filter((u) => u._id !== userId));
-      toast.success("User account deleted");
+  const run = async (fn, okMsg) => {
+    try {
+      await fn();
+      toast.success(okMsg);
+      refreshLogs();
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || "That didn't work. Try again.");
+      return false;
     }
   };
 
-  const handleSuspendUser = (userId) => {
+  const handleRoleChange = async (userId, newRole) => {
+    if (await run(() => API.put(`/admin/users/${userId}/role`, { role: newRole }), `Role changed to ${newRole}`))
+      setUsers((list) => list.map((u) => (u._id === userId ? { ...u, role: newRole } : u)));
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm("Delete this account for good? This can't be undone.")) return;
+    if (await run(() => API.delete(`/admin/users/${userId}`), "Account deleted")) setUsers((list) => list.filter((u) => u._id !== userId));
+  };
+
+  const handleSuspendUser = async (userId) => {
     const target = users.find((u) => u._id === userId);
-    if (target) {
-      setUsers(users.filter((u) => u._id !== userId));
-      setSuspendedUsers([...suspendedUsers, { ...target, suspended: true }]);
-      toast.warning(`${target.name} has been suspended`);
+    if (!target || !window.confirm(`Suspend ${target.name}? They are signed out straight away.`)) return;
+    if (await run(() => API.put(`/admin/users/${userId}/suspend`), `${target.name} suspended`)) {
+      setUsers((list) => list.filter((u) => u._id !== userId));
+      setSuspendedUsers((list) => [...list, { ...target, suspended: true }]);
     }
   };
 
-  const handleUnsuspendUser = (userId) => {
+  const handleUnsuspendUser = async (userId) => {
     const target = suspendedUsers.find((u) => u._id === userId);
-    if (target) {
-      setSuspendedUsers(suspendedUsers.filter((u) => u._id !== userId));
-      setUsers([...users, { ...target, suspended: false }]);
-      toast.info(`${target.name} account restored`);
+    if (!target) return;
+    if (await run(() => API.put(`/admin/users/${userId}/unsuspend`), `${target.name} restored`)) {
+      setSuspendedUsers((list) => list.filter((u) => u._id !== userId));
+      setUsers((list) => [...list, { ...target, suspended: false }]);
     }
   };
 
-  const handleForceLogoutAll = () => {
-    if (window.confirm("Are you sure you want to force logout all active users?")) {
-      toast.error("All active sessions have been invalidated!");
-    }
+  const handleForceLogoutAll = async () => {
+    if (!window.confirm("Sign out every other user on every device? You stay signed in.")) return;
+    await run(() => API.post("/admin/force-logout-all"), "Everyone else has been signed out");
   };
 
-  const handleDeleteProperty = (propertyId) => {
-    if (window.confirm("Delete property listing?")) {
-      setProperties(properties.filter((p) => p._id !== propertyId));
-      toast.success("Property listing deleted");
-    }
+  const handleDeleteProperty = async (propertyId) => {
+    if (!window.confirm("Delete this listing for good?")) return;
+    if (await run(() => API.delete(`/properties/${propertyId}`), "Listing deleted")) setProperties((list) => list.filter((p) => p._id !== propertyId));
   };
 
   const totalListings = properties.length;
@@ -203,17 +130,17 @@ const AdminDashboard = () => {
             System Administration
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage users, role permissions, property listings, and platform revenue
+            Users, roles, listings, collections and the audit trail
           </p>
         </div>
 
         <button
           onClick={handleForceLogoutAll}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-destructive hover:bg-destructive/90 rounded-md transition-colors shadow-xs shrink-0"
+          className="inline-flex w-fit items-center justify-center gap-2 rounded-md border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white shrink-0"
           aria-label="Force logout all active users"
         >
           <AlertOctagon className="h-4 w-4" />
-          Force Logout All Sessions
+          Sign everyone out
         </button>
       </div>
 
@@ -249,7 +176,7 @@ const AdminDashboard = () => {
         >
           {activeTab === "analytics" && (
             <div className="space-y-6">
-              <RevenueChart />
+              <PortfolioCharts />
             </div>
           )}
 

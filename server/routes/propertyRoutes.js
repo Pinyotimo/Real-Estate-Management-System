@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const upload = require('../middleware/upload');
-const { protect, authorize, requireApproved } = require('../middleware/authMiddleware');
+const { protect, authorize, requireApproved, optionalAuth } = require('../middleware/authMiddleware');
 const {
   getProperties,
   getPropertyById,
@@ -23,7 +23,7 @@ router
 
 router
   .route('/:id')
-  .get(getPropertyById)
+  .get(optionalAuth, getPropertyById)
   .put(
     protect, 
     authorize('landlord', 'agent', 'admin'), 

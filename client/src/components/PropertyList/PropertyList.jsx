@@ -1,10 +1,12 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   ArrowUpDown,
   BedDouble,
+  LayoutGrid,
+  Map as MapIcon,
   Download,
   MapPin,
   RotateCcw,
@@ -28,6 +30,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { AuthContext } from "@/context/AuthContext";
 import { formatKES, isManagerRole } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { downloadCSV } from "@/lib/exporters";
+
+// The map (Leaflet) loads only when someone opens the map view.
+const MapView = lazy(() => import("@/components/maps/MapView"));
 
 const INITIAL_FILTERS = {
   keyword: "",
@@ -41,6 +47,7 @@ const INITIAL_FILTERS = {
   bedrooms: "all",
   sort: "newest",
   available: "",
+  view: "",
 };
 
 const BUDGETS = [
@@ -104,7 +111,8 @@ const PropertyList = () => {
   const fetchProperties = useCallback(async (params) => {
     setLoading(true);
     try {
-      const { data } = await API.get("/properties", { params: clean(params) });
+      const { view: _view, ...query } = clean(params);
+      const { data } = await API.get("/properties", { params: query });
       setProperties(data.data || []);
     } catch {
       toast.error("We couldn't load homes. Check your connection and try again.");
@@ -143,33 +151,30 @@ const PropertyList = () => {
 
   const removeChip = (key) => apply({ ...applied, [key]: INITIAL_FILTERS[key] });
 
-  const chips = Object.entries(clean(applied)).filter(([k]) => k !== "sort" && CHIP_LABELS[k]);
+  const chips = Object.entries(clean(applied)).filter(([k]) => k !== "sort" && k !== "view" && CHIP_LABELS[k]);
+  const mapView = applied.view === "map";
+  const [activeId, setActiveId] = useState(null);
   const moreFilterCount = ["county", "estate", "propertyCategory", "houseType", "minPrice"].filter(
     (k) => applied[k] && applied[k] !== "all"
   ).length;
 
   const handleExportCSV = () => {
     if (!properties.length) return;
-    const headers = ["Title", "Category", "Listing type", "County", "Estate", "Price (KES)", "Bedrooms", "Status"];
-    const rows = properties.map((p) => [
-      `"${(p.title || "").replace(/"/g, '""')}"`,
-      `"${p.propertyCategory || ""}"`,
-      `"${p.listingType || ""}"`,
-      `"${p.county || ""}"`,
-      `"${p.estate || ""}"`,
-      p.price || 0,
-      p.bedrooms || 0,
-      `"${p.status || "available"}"`,
-    ]);
-    const blob = new Blob([[headers.join(","), ...rows.map((r) => r.join(","))].join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `oasis-listings-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCSV(`oasis-listings-${new Date().toISOString().slice(0, 10)}`, [
+      { label: "Title", key: "title" },
+      { label: "Listing type", key: "listingType" },
+      { label: "Category", key: "propertyCategory" },
+      { label: "House type", key: "houseType" },
+      { label: "County", key: "county" },
+      { label: "Estate", key: "estate" },
+      { label: "Price (KES)", key: "price" },
+      { label: "Deposit (months)", key: "depositMonths" },
+      { label: "Bedrooms", key: "bedrooms" },
+      { label: "Bathrooms", key: "bathrooms" },
+      { label: "Size (m2)", key: "squareMeters" },
+      { label: "Status", value: (p) => p.status || "available" },
+      { label: "Verified lister", value: (p) => (p.verifiedLister ? "Yes" : "No") },
+    ], properties);
   };
 
   return (
@@ -334,10 +339,30 @@ const PropertyList = () => {
             />
             Available now
           </label>
+          <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Show as">
+            <Button
+              size="sm"
+              variant={mapView ? "ghost" : "secondary"}
+              className="h-8 gap-1.5"
+              aria-pressed={!mapView}
+              onClick={() => apply({ ...applied, view: "" })}
+            >
+              <LayoutGrid className="h-4 w-4" /> <span className="hidden sm:inline">Grid</span>
+            </Button>
+            <Button
+              size="sm"
+              variant={mapView ? "secondary" : "ghost"}
+              className="h-8 gap-1.5"
+              aria-pressed={mapView}
+              onClick={() => apply({ ...applied, view: "map" })}
+            >
+              <MapIcon className="h-4 w-4" /> <span className="hidden sm:inline">Map</span>
+            </Button>
+          </div>
           <NativeSelect
             icon={ArrowUpDown}
             aria-label="Sort homes"
-            className="w-48"
+            className="w-40 sm:w-48"
             value={applied.sort}
             onChange={(e) => apply({ ...applied, sort: e.target.value })}
           >
@@ -362,8 +387,30 @@ const PropertyList = () => {
         </div>
       </div>
 
+      {mapView && !loading && properties.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+          <Suspense fallback={<Skeleton className="h-[60vh] rounded-2xl" />}>
+            <MapView properties={properties} activeId={activeId} onSelect={(p) => setActiveId(p._id)} className="h-[55vh] lg:h-[70vh]" />
+          </Suspense>
+          <div className="grid max-h-[70vh] gap-3 overflow-y-auto pr-1 [scrollbar-width:thin]">
+            <p className="text-xs text-muted-foreground">
+              Map areas are approximate until you book a viewing. The exact address is shared by the landlord or agent.
+            </p>
+            {properties.map((p) => (
+              <div
+                key={p._id}
+                onMouseEnter={() => setActiveId(p._id)}
+                className={cn("rounded-2xl transition-shadow", activeId === p._id && "ring-2 ring-primary")}
+              >
+                <PropertyCard property={p} compact />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Results */}
-      {loading ? (
+      {mapView && !loading && properties.length > 0 ? null : loading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Card key={i} className="gap-3 overflow-hidden rounded-2xl p-0">

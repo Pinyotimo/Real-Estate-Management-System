@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarCheck, CalendarClock, Check, MessageSquare, Phone, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarClock, CalendarPlus, Check, MessageSquare, Phone, X } from "lucide-react";
 
 import API from "@/api";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageIntro, Pill, Segmented } from "@/components/oasis/primitives";
 import { apiError, formatDate } from "@/lib/format";
 import { useManaged } from "./useManaged";
+import { downloadViewingICS } from "@/lib/exporters";
 
 const STATUS = {
   requested: { label: "New request", tone: "warn" },
@@ -76,9 +77,14 @@ const ViewingRow = ({ v, onChanged }) => {
           <Input className="h-9" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Where to meet, who to ask for" aria-label="Note for the viewer" />
           <div className="flex gap-2">
             {v.status === "confirmed" ? (
-              <Button size="sm" className="h-9 gap-1" disabled={busy} onClick={() => act("completed")}>
-                <Check className="h-3.5 w-3.5" /> Mark viewed
-              </Button>
+              <>
+                <Button size="sm" className="h-9 gap-1" disabled={busy} onClick={() => act("completed")}>
+                  <Check className="h-3.5 w-3.5" /> Mark viewed
+                </Button>
+                <Button size="sm" variant="outline" className="h-9 gap-1" onClick={() => downloadViewingICS(v)} aria-label="Add to calendar">
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                </Button>
+              </>
             ) : (
               <Button size="sm" className="h-9 gap-1" disabled={busy} onClick={() => act(changedDate ? "rescheduled" : "confirmed")}>
                 <Check className="h-3.5 w-3.5" /> {changedDate ? "Offer this date" : "Confirm"}

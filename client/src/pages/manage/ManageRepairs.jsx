@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, Hammer, Loader2, Wrench } from "lucide-react";
+import { AlertTriangle, CalendarClock, Download, Hammer, Loader2, Wrench } from "lucide-react";
 
 import API from "@/api";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { EmptyState, PageIntro, Segmented, Stat } from "@/components/oasis/primitives";
 import { RepairCard, STATUS_LABEL } from "@/components/repairs/repairUi";
 import { apiError } from "@/lib/format";
+import { CHART, CountBars } from "@/components/charts/OasisCharts";
+import { downloadCSV } from "@/lib/exporters";
 import { useManaged } from "./useManaged";
 
 const NEXT = {
@@ -112,11 +114,51 @@ const ManageRepairs = () => {
     if (view === "closed") return r.status === "closed";
     return true;
   });
+  const byStatus = [
+    { name: "New", value: repairs.filter((r) => r.status === "pending").length, fill: CHART.warn },
+    { name: "Seen", value: repairs.filter((r) => r.status === "acknowledged").length, fill: CHART.primary },
+    { name: "Booked", value: repairs.filter((r) => r.status === "scheduled").length, fill: CHART.primary },
+    { name: "Fixing", value: repairs.filter((r) => r.status === "in_progress").length, fill: CHART.primary },
+    { name: "Fixed", value: repairs.filter((r) => r.status === "resolved").length, fill: CHART.good },
+    { name: "Closed", value: repairs.filter((r) => r.status === "closed").length, fill: CHART.muted },
+  ];
+  const byPriority = ["urgent", "high", "medium", "low"].map((p) => ({
+    name: p[0].toUpperCase() + p.slice(1),
+    value: repairs.filter((r) => r.priority === p && !["resolved", "closed"].includes(r.status)).length,
+    fill: p === "urgent" ? CHART.bad : p === "high" ? CHART.warn : CHART.primary,
+  }));
+  const exportCsv = () =>
+    downloadCSV(
+      `oasis-repairs-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Reported", value: (r) => String(r.createdAt).slice(0, 10) },
+        { label: "Title", value: (r) => r.title },
+        { label: "Category", value: (r) => r.category },
+        { label: "Priority", value: (r) => r.priority },
+        { label: "Status", value: (r) => STATUS_LABEL[r.status] || r.status },
+        { label: "Property", value: (r) => r.property?.title },
+        { label: "Tenant", value: (r) => r.tenant?.name },
+        { label: "Scheduled for", value: (r) => (r.scheduledFor ? String(r.scheduledFor).slice(0, 10) : "") },
+        { label: "Cost (KES)", value: (r) => r.cost ?? "" },
+      ],
+      shown
+    );
   const replace = (u) => setData((list) => list.map((r) => (r._id === u._id ? u : r)));
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <PageIntro icon={Wrench} title="Repairs" description="Every request from your tenants, with its progress. Updates notify the tenant." />
+      <PageIntro
+        icon={Wrench}
+        title="Repairs"
+        description="Every request from your tenants, with its progress. Updates notify the tenant."
+        actions={
+          repairs.length > 0 && (
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCsv}>
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </Button>
+          )
+        }
+      />
       {error && (
         <Card className="flex-row items-center gap-2 rounded-2xl border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" /> {error}
@@ -136,6 +178,12 @@ const ManageRepairs = () => {
             <Stat label="Waiting for tenant OK" value={counts.waiting} tone="good" />
             <Stat label="Closed" value={counts.closed} tone="muted" />
           </div>
+          {repairs.length > 0 && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <CountBars title="Repairs by stage" subtitle="All requests" data={byStatus} />
+              <CountBars title="Open repairs by priority" subtitle="Not yet fixed" data={byPriority} />
+            </div>
+          )}
           <Segmented
             ariaLabel="Filter repairs"
             value={view}

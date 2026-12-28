@@ -1726,3 +1726,45 @@
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   MAP PINS (Leaflet divIcons)
+   ========================================================================== */
+.oasis-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1.5px solid var(--primary);
+  font: 700 11px/1.2 var(--font-sans);
+  box-shadow: 0 4px 12px -4px rgb(15 23 42 / 0.35);
+  white-space: nowrap;
+  transform: translateY(-4px);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.oasis-pin--active,
+.oasis-pin:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-6px) scale(1.06);
+}
+.oasis-pin--let {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--muted);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.leaflet-popup-content a {
+  color: var(--primary);
+}

@@ -11,6 +11,10 @@ const Payment = require("./models/Payment");
 const Complaint = require("./models/Complaint");
 const ViewingRequest = require("./models/ViewingRequest");
 const Notification = require("./models/Notification");
+const ListingReport = require("./models/ListingReport");
+const PaymentIntent = require("./models/PaymentIntent");
+const AuditLog = require("./models/AuditLog");
+const { locate } = require("./utils/geo");
 
 const DEMO_PASSWORD = "password123";
 const img = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
@@ -42,6 +46,9 @@ const run = async () => {
     Complaint.deleteMany({}),
     ViewingRequest.deleteMany({}),
     Notification.deleteMany({}),
+    ListingReport.deleteMany({}),
+    PaymentIntent.deleteMany({}),
+    AuditLog.deleteMany({}),
   ]);
 
   const approved = (extra) => ({ status: "approved", submittedAt: monthsAgo(6), reviewedAt: monthsAgo(6), ...extra });
@@ -77,10 +84,28 @@ const run = async () => {
     onboarding: { status: "pending", submittedAt: daysFromNow(-2), businessName: "Njeri Lettings", licenceNumber: "EARB/2026/0981", counties: ["Nakuru"], unitCount: 20 },
   });
 
+  const landlord2 = await make({
+    name: "Peter Mwangi",
+    email: "landlord2@oasis.test",
+    phone: "+254711000010",
+    role: "landlord",
+    onboarding: approved({
+      businessName: "Mwangi Court",
+      counties: ["Nairobi"],
+      unitCount: 6,
+      payoutMethod: "mpesa_paybill",
+      payoutReference: "247247",
+      // A pending change of Paybill, to show the admin check
+      payoutChange: { method: "mpesa_till", reference: "556677", requestedAt: daysFromNow(0) },
+    }),
+  });
+
   const tenantA = await make({ name: "Amina Mohamed", email: "tenant@oasis.test", phone: "+254755000006", role: "tenant" });
   const tenantB = await make({ name: "Kevin Mwangi", email: "kevin@oasis.test", phone: "+254766000007", role: "tenant" });
   const tenantC = await make({ name: "Faith Achieng", email: "faith@oasis.test", phone: "+254777000008", role: "tenant" });
   const hunter = await make({ name: "Daniel Kiprop", email: "hunter@oasis.test", phone: "+254788000009", role: "tenant" });
+  const tenantD = await make({ name: "Joyce Wambui", email: "joyce@oasis.test", phone: "+254799000011", role: "tenant" });
+  const tenantE = await make({ name: "Samuel Kariuki", email: "samuel@oasis.test", phone: "+254700000012", role: "tenant" });
 
   const base = { listingType: "For Rent", propertyCategory: "Residential", condition: "Excellent", county: "Nairobi" };
   const list = [
@@ -93,23 +118,61 @@ const run = async () => {
     { title: "4-bed townhouse, Syokimau", estate: "Syokimau", county: "Machakos", houseType: "Townhouse", price: 85000, bedrooms: 4, bathrooms: 3, squareMeters: 240, amenities: ["Garden", "Parking", "Solar water heating", "Gated community"], images: [img("photo-1568605114967-8130f3a36994")], status: "available", agent: agent._id, user: agent._id, depositMonths: 2 },
     { title: "Penthouse with city view, Upper Hill", estate: "Upper Hill", houseType: "Penthouse", price: 250000, bedrooms: 3, bathrooms: 4, squareMeters: 280, amenities: ["Lift", "Swimming pool", "Gym", "Rooftop terrace", "Backup generator"], images: [img("photo-1512917774080-9991f1c4c750")], status: "available", landlord: landlord._id, agent: agent._id, user: agent._id, depositMonths: 3 },
     { title: "Shop space on Ngong Road", estate: "Adams Arcade", houseType: "Shop / Commercial", propertyCategory: "Commercial", price: 70000, bedrooms: 0, bathrooms: 1, squareMeters: 55, amenities: ["Street frontage", "Parking"], images: [img("photo-1441986300917-64674bd600d8")], status: "available", landlord: landlord._id, user: landlord._id },
+    { title: "1-bed with balcony, Kileleshwa", estate: "Kileleshwa", houseType: "Apartment", price: 55000, bedrooms: 1, bathrooms: 1, squareMeters: 65, amenities: ["Lift", "Borehole", "Parking", "Balcony"], images: [img("photo-1536376072261-38c75010e6c9")], status: "occupied", landlord: landlord2._id, user: landlord2._id },
+    { title: "2-bed garden flat, Lavington", estate: "Lavington", houseType: "Apartment", price: 90000, bedrooms: 2, bathrooms: 2, squareMeters: 120, amenities: ["Garden", "DSQ", "Parking", "CCTV"], images: [img("photo-1600607687939-ce8a6c25118c")], status: "occupied", landlord: landlord2._id, agent: agent._id, user: agent._id, depositMonths: 2 },
+    { title: "Studio near Sarit, Westlands", estate: "Westlands", houseType: "Studio", price: 35000, bedrooms: 0, bathrooms: 1, squareMeters: 34, amenities: ["Wi-Fi", "Gym", "Lift"], images: [img("photo-1554995207-c18c203602cb")], status: "available", agent: agent._id, user: agent._id },
+    { title: "3-bed bungalow, Karen", estate: "Karen", houseType: "Bungalow", price: 180000, bedrooms: 3, bathrooms: 3, squareMeters: 260, amenities: ["Garden", "Borehole", "Electric fence", "DSQ"], images: [img("photo-1580587771525-78b9dba3b914")], status: "available", landlord: landlord._id, user: landlord._id, depositMonths: 2 },
+    { title: "2-bed apartment, Kasarani", estate: "Kasarani", houseType: "Apartment", price: 25000, bedrooms: 2, bathrooms: 1, squareMeters: 70, amenities: ["Parking", "Water 24/7"], images: [img("photo-1493663284031-b7e3aefcae8e")], status: "available", agent: agent._id, user: agent._id },
+    { title: "Bedsitter, Rongai", estate: "Rongai", county: "Kajiado", houseType: "Bedsitter", price: 9000, bedrooms: 0, bathrooms: 1, squareMeters: 20, amenities: ["Water 24/7"], images: [img("photo-1505873242700-f289a29e1e0f")], status: "reserved", landlord: landlord._id, user: landlord._id },
+    { title: "Sea-view 2-bed, Nyali", estate: "Nyali", county: "Mombasa", houseType: "Apartment", price: 60000, bedrooms: 2, bathrooms: 2, squareMeters: 105, amenities: ["Swimming pool", "Backup generator", "Balcony"], images: [img("photo-1499793983690-e29da59ef1c2")], status: "available", agent: agent._id, user: agent._id },
     { title: "Plot for sale, Kitengela", estate: "Kitengela", county: "Kajiado", houseType: "Land / Plot", listingType: "For Sale", propertyCategory: "Land", price: 1800000, bedrooms: 0, bathrooms: 0, squareMeters: 450, amenities: ["Title deed ready", "Water connection"], images: [img("photo-1500382017468-9049fed747ef")], status: "available", agent: agent._id, user: agent._id, depositMonths: 0 },
   ];
+  const RULES = [
+    "Rent is due on the date in your lease. Pay only to the Paybill or Till shown in Oasis.",
+    "Quiet hours are 10pm to 6am.",
+    "No subletting or Airbnb without written permission.",
+    "Visitors staying more than 7 nights must be registered with the caretaker.",
+    "Keep corridors and parking clear. Park only in your allocated bay.",
+    "Report leaks and electrical faults in Oasis as soon as you notice them.",
+    "Give one month's written notice before moving out.",
+  ];
   const props = await Property.insertMany(
-    list.map((p, i) => ({
-      ...base,
-      description: `${p.title}. Quiet, secure and close to shops and matatu routes. Viewings by appointment through Oasis.`,
-      depositMonths: 1,
-      createdAt: daysFromNow(-i * 3),
-      ...p,
-    }))
+    list.map((p, i) => {
+      const seedKey = `seed-${i}`;
+      const merged = { ...base, ...p };
+      return {
+        ...merged,
+        description: `${p.title}. Quiet, secure and close to shops and matatu routes. Viewings by appointment through Oasis.`,
+        depositMonths: p.depositMonths ?? 1,
+        createdAt: daysFromNow(-i * 2),
+        geo: locate({ estate: merged.estate, county: merged.county, seed: seedKey }) || undefined,
+        houseRules: i % 3 === 0 ? RULES : [],
+      };
+    })
   );
   const [kilimani2, , , westlands1, ruaka] = props;
+  const kileleshwa1 = props.find((p) => p.title.startsWith("1-bed with balcony"));
+  const lavington2 = props.find((p) => p.title.startsWith("2-bed garden flat"));
 
   // Leases
   const leaseA = await TenantAssignment.create({ property: kilimani2._id, tenant: tenantA._id, assignedBy: agent._id, unitLabel: "B4", agreedRent: 65000, depositRequired: 65000, billingCycleDay: 5, status: "active", startDate: monthsAgo(5, 5) });
   const leaseB = await TenantAssignment.create({ property: westlands1._id, tenant: tenantB._id, assignedBy: agent._id, unitLabel: "7C", agreedRent: 48000, depositRequired: 48000, billingCycleDay: 1, status: "active", startDate: monthsAgo(3, 1) });
   const leaseC = await TenantAssignment.create({ property: ruaka._id, tenant: tenantC._id, assignedBy: landlord._id, unitLabel: "G2", agreedRent: 12000, depositRequired: 12000, billingCycleDay: 10, status: "active", startDate: monthsAgo(8, 10) });
+  // A tenant moving out, with a deposit settlement waiting for her answer
+  const leaseD = await TenantAssignment.create({
+    property: kileleshwa1._id, tenant: tenantD._id, assignedBy: landlord2._id, unitLabel: "4A", agreedRent: 55000, depositRequired: 55000,
+    billingCycleDay: 1, status: "notice_given", startDate: monthsAgo(11, 1), moveOutDate: daysFromNow(3), rulesAcceptedAt: monthsAgo(11, 1),
+    moveInConfirmedAt: monthsAgo(11, 2),
+    depositSettlement: { status: "proposed", deductions: [{ reason: "Repaint scuffed living room wall", amount: 6000 }, { reason: "Replace broken kitchen cabinet hinge", amount: 1500 }], proposedAt: daysFromNow(-1), proposedBy: landlord2._id, refundAmount: 47500 },
+  });
+  // A brand-new tenant still working through the move-in steps
+  const leaseE = await TenantAssignment.create({
+    property: lavington2._id, tenant: tenantE._id, assignedBy: agent._id, unitLabel: "2", agreedRent: 90000, depositRequired: 180000,
+    billingCycleDay: 1, status: "active", startDate: daysFromNow(-6),
+  });
+  await Property.updateOne({ _id: kileleshwa1._id }, { tenantUser: tenantD._id, tenantName: tenantD.name });
+  await Property.updateOne({ _id: lavington2._id }, { tenantUser: tenantE._id, tenantName: tenantE.name });
+  await TenantAssignment.updateOne({ _id: leaseA._id }, { rulesAcceptedAt: monthsAgo(5, 5), moveInConfirmedAt: monthsAgo(5, 6), moveInChecklist: [{ item: "Keys (2 sets)", ok: true }, { item: "Kitchen taps", ok: false, note: "Slow drip" }, { item: "Windows and locks", ok: true }] });
   await Property.updateOne({ _id: kilimani2._id }, { tenantUser: tenantA._id, tenantName: tenantA.name });
   await Property.updateOne({ _id: westlands1._id }, { tenantUser: tenantB._id, tenantName: tenantB.name });
   await Property.updateOne({ _id: ruaka._id }, { tenantUser: tenantC._id, tenantName: tenantC.name });
@@ -127,6 +190,9 @@ const run = async () => {
     ...[3, 2].map((m) => pay(leaseB, tenantB, westlands1, 48000, monthsAgo(m, 2))),
     pay(leaseC, tenantC, ruaka, 6000, monthsAgo(8, 10), { paymentType: "deposit", paymentMethod: "cash", reference: undefined }),
     ...[8, 7, 6, 5, 4, 3, 2, 1, 0].map((m) => pay(leaseC, tenantC, ruaka, 12000, monthsAgo(m, 9))),
+    pay(leaseD, tenantD, kileleshwa1, 55000, monthsAgo(11, 1), { paymentType: "deposit" }),
+    ...[11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((m) => pay(leaseD, tenantD, kileleshwa1, 55000, monthsAgo(m, 1))),
+    pay(leaseE, tenantE, lavington2, 90000, daysFromNow(-6), { paymentType: "deposit", paymentMethod: "paystack", gateway: "paystack_test", reference: "PSK_TEST_SEED1", note: "Paystack test mode, no real money moved" }),
   ];
   await Payment.insertMany(payments);
 
@@ -147,14 +213,25 @@ const run = async () => {
   ]);
   await User.updateOne({ _id: hunter._id }, { savedProperties: [props[2]._id, props[6]._id, props[7]._id] });
 
+  // An open report on one listing, for the admin queue
+  await ListingReport.create({
+    property: props[13]._id,
+    reporter: hunter._id,
+    reason: "asked_payment_before_viewing",
+    details: "Someone on WhatsApp said they were the agent and asked for KES 5,000 to hold the unit before I could view it.",
+  });
+
   console.log("\nSeeded Oasis demo data. Password for every account:", DEMO_PASSWORD);
   console.table([
     ["admin", "admin@oasis.test"],
     ["landlord (approved)", "landlord@oasis.test"],
+    ["landlord (payout change pending)", "landlord2@oasis.test"],
     ["agent (approved)", "agent@oasis.test"],
     ["landlord (pending)", "newlandlord@oasis.test"],
     ["agent (pending)", "newagent@oasis.test"],
     ["tenant with lease", "tenant@oasis.test"],
+    ["tenant moving out (deposit settlement)", "joyce@oasis.test"],
+    ["new tenant (move-in steps)", "samuel@oasis.test"],
     ["house hunter", "hunter@oasis.test"],
   ]);
   void admin;

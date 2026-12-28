@@ -12,7 +12,35 @@ export const PAYMENT_TYPES = {
   deposit_refund: "Deposit refund",
 };
 
-export const PAYMENT_METHODS = { mpesa: "M-Pesa", bank: "Bank", cash: "Cash", card: "Card" };
+export const PAYMENT_METHODS = { mpesa: "M-Pesa", bank: "Bank", cash: "Cash", card: "Card", paystack: "Paystack (test)" };
+
+const PAYOUT_LABEL = { mpesa_paybill: "M-Pesa Paybill", mpesa_till: "M-Pesa Till", bank: "Bank account" };
+
+/** Where rent should go, only from payment details an admin has checked. */
+export const PayToNotice = ({ payTo, className }) =>
+  payTo ? (
+    <div className={cn("flex gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm", className)}>
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+      <div>
+        <p className="font-medium text-foreground">
+          Pay to {PAYOUT_LABEL[payTo.method] || payTo.method} <span className="font-mono">{payTo.reference}</span>
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Checked by Oasis for {payTo.name}. Never pay to a number sent by text or WhatsApp.
+          {payTo.changePending ? " A change to these details is waiting for an admin check, so keep using these until it is approved." : ""}
+        </p>
+      </div>
+    </div>
+  ) : (
+    <div className={cn("flex gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm", className)}>
+      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+      <p className="text-xs text-muted-foreground">
+        This landlord has no checked payment details yet. Pay by card in the app, or ask them in person before sending money.
+      </p>
+    </div>
+  );
+
+PayToNotice.propTypes = { payTo: PropTypes.object, className: PropTypes.string };
 
 export const PaymentStatus = ({ status }) => {
   if (status === "pending")

@@ -15,6 +15,7 @@ import AssignmentsTab from "../../components/dashboard/AssignmentsTab";
 
 import AgentDashboardHeader from "./AgentDashboardHeader";
 import AgentAnalyticsStrip from "./AgentAnalyticsStrip";
+import PortfolioCharts from "@/components/charts/PortfolioCharts";
 import LoadingState from "./LoadingState";
 import ErrorState from "./ErrorState";
 import ConfirmModal from "../../components/ui/ConfirmModal";
@@ -195,9 +196,9 @@ const AgentDashboard = () => {
   const vacantUnits = totalUnits - occupiedUnits;
   const occupancyRate =
     totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
-  const pendingRepairs = properties.filter(
-    (p) => p.repairStatus === "pending" || p.repairStatus === "in_progress"
-  ).length;
+  const pendingRepairs =
+    data?.openRepairs ??
+    properties.filter((p) => p.repairStatus === "pending" || p.repairStatus === "in_progress").length;
 
   const tabs = [
     { key: "occupancy", label: "Assign Units", count: properties.length },
@@ -241,6 +242,8 @@ const AgentDashboard = () => {
 
       {/* Financial Stat Cards */}
       <StatCards financials={financials} />
+
+      <PortfolioCharts />
 
       {/* Tab Navigation Bar */}
       <div

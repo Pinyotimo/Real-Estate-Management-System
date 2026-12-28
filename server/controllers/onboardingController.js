@@ -19,11 +19,48 @@ const submitOnboarding = async (req, res) => {
     if (!["landlord", "agent"].includes(user.role)) {
       return res.status(400).json({ success: false, message: "Onboarding is for landlords and agents." });
     }
-    if (user.onboarding?.status === "approved") {
-      return res.status(400).json({ success: false, message: "Your account is already approved." });
-    }
     const { businessName, licenceNumber, counties, unitCount, payoutMethod, payoutReference, about, submit } = req.body;
     const counts = Array.isArray(counties) ? counties.filter(Boolean).slice(0, 47) : [];
+
+    // Approved accounts can update their areas and description straight away.
+    // A new Paybill, Till or bank account waits for an admin to check it.
+    if (user.onboarding?.status === "approved") {
+      const ob = user.onboarding;
+      if (counts.length) ob.counties = counts;
+      if (unitCount !== undefined) ob.unitCount = Math.max(0, Number(unitCount) || 0);
+      if (about !== undefined) ob.about = about?.trim();
+      const newMethod = PAYOUT.includes(payoutMethod) ? payoutMethod : ob.payoutMethod;
+      const newRef = payoutReference?.trim() ?? ob.payoutReference;
+      let payoutQueued = false;
+      if (newMethod !== ob.payoutMethod || (newRef || "") !== (ob.payoutReference || "")) {
+        ob.payoutChange = { method: newMethod, reference: newRef, requestedAt: new Date() };
+        payoutQueued = true;
+      }
+      await user.save();
+      if (payoutQueued) {
+        const admins = await User.find({ role: "admin", suspended: { $ne: true } }).select("_id").lean();
+        await notify(admins.map((a) => a._id), {
+          title: "Payment details change to check",
+          message: `${user.name} (${ob.businessName}) asked to change where tenants pay rent.`,
+          type: "onboarding",
+          link: "/admin/onboarding?status=payout",
+        });
+        await createAuditLog(req, {
+          action: `Payout change requested by ${user.email}`,
+          module: "ONBOARDING",
+          status: "warning",
+          details: { method: newMethod },
+        });
+      }
+      const fresh = await User.findById(user._id).select(PUBLIC_FIELDS);
+      return res.json({
+        success: true,
+        message: payoutQueued
+          ? "Saved. Your new payment details go live once an admin checks them."
+          : "Saved.",
+        data: { ...fresh.toObject(), canPublish: fresh.canPublish() },
+      });
+    }
 
     user.onboarding = {
       ...(user.onboarding?.toObject?.() || {}),
@@ -73,7 +110,8 @@ const listApplications = async (req, res) => {
   try {
     const status = req.query.status || "pending";
     const filter = { role: { $in: ["landlord", "agent"] } };
-    if (status !== "all") filter["onboarding.status"] = status;
+    if (status === "payout") filter["onboarding.payoutChange.requestedAt"] = { $exists: true, $ne: null };
+    else if (status !== "all") filter["onboarding.status"] = status;
     const users = await User.find(filter).select(PUBLIC_FIELDS).sort({ "onboarding.submittedAt": -1, createdAt: -1 });
     res.json({ success: true, data: users });
   } catch (error) {
@@ -113,4 +151,40 @@ const reviewApplication = async (req, res) => {
   }
 };
 
-module.exports = { getMyOnboarding, submitOnboarding, listApplications, reviewApplication };
+// @route PUT /api/admin/onboarding/:id/payout   body: { decision: "approve" | "reject", note }
+const reviewPayoutChange = async (req, res) => {
+  try {
+    const { decision, note } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(req.params.id) || !["approve", "reject"].includes(decision)) {
+      return res.status(400).json({ success: false, message: "Choose approve or reject." });
+    }
+    const user = await User.findById(req.params.id);
+    const change = user?.onboarding?.payoutChange;
+    if (!change?.requestedAt) return res.status(404).json({ success: false, message: "No change waiting." });
+    if (decision === "approve") {
+      user.onboarding.payoutMethod = change.method;
+      user.onboarding.payoutReference = change.reference;
+    }
+    user.onboarding.payoutChange = undefined;
+    await user.save();
+    await notify(user._id, {
+      title: decision === "approve" ? "New payment details are live" : "Payment details change not approved",
+      message:
+        decision === "approve"
+          ? "Tenants now see your new payment details."
+          : `Your previous payment details stay in place.${note ? ` Note: ${note}` : ""}`,
+      type: "onboarding",
+      link: "/onboarding",
+    });
+    await createAuditLog(req, {
+      action: `Payout change ${decision === "approve" ? "approved" : "rejected"} for ${user.email}`,
+      module: "ONBOARDING",
+      details: { method: change.method },
+    });
+    res.json({ success: true, data: await User.findById(user._id).select(PUBLIC_FIELDS) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+module.exports = { getMyOnboarding, submitOnboarding, listApplications, reviewApplication, reviewPayoutChange };

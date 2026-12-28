@@ -7,7 +7,12 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  CalendarPlus,
   Clock,
+  CreditCard,
+  Download,
+  FileText,
+  Flag,
   Heart,
   Home,
   KeyRound,
@@ -31,13 +36,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { NativeSelect } from "@/components/ui/native-select";
 import { EmptyState, PageIntro, Pill, Segmented, Stat } from "@/components/oasis/primitives";
-import { BalanceText, PaymentList, StatementTable } from "@/components/rent/rentUi";
+import { BalanceText, PaymentList, PayToNotice, StatementTable } from "@/components/rent/rentUi";
+import PaystackCheckout from "@/components/rent/PaystackCheckout";
+import DepositSettlementCard from "@/components/rent/DepositSettlementCard";
+import GettingStarted, { tenantSteps } from "@/components/tenant/GettingStarted";
+import { downloadCSV, downloadHouseRulesPDF, downloadViewingICS } from "@/lib/exporters";
 import RecordPaymentDialog from "@/components/rent/RecordPaymentDialog";
 import ReportRepairDialog from "@/components/repairs/ReportRepairDialog";
 import { RepairCard } from "@/components/repairs/repairUi";
 import { apiError, formatDate, formatKES } from "@/lib/format";
 
-const TABS = ["overview", "rent", "repairs", "viewings"];
+const TABS = ["overview", "start", "rent", "repairs", "viewings"];
 
 const VIEWING_STATUS = {
   requested: { label: "Requested", tone: "warn" },
@@ -63,6 +72,7 @@ const TenantDashboard = () => {
   const [error, setError] = useState("");
   const [leaseId, setLeaseId] = useState("");
   const [payOpen, setPayOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -115,6 +125,31 @@ const TenantDashboard = () => {
   }
 
   const firstName = (user?.name || "").split(" ")[0];
+  const steps = tenantSteps({ user, lease, viewings });
+  const stepsLeft = steps.filter((x) => !x.done).length;
+
+  const exportStatement = () => {
+    const rows = [
+      ...lease.ledger.statement.map((m) => ({ kind: "Rent charge", date: m.period, amount: m.amount, status: m.state, outstanding: m.outstanding, ref: "" })),
+      ...lease.payments.map((p) => ({
+        kind: `Payment: ${p.paymentType}`,
+        date: formatDate(p.paidAt || p.createdAt),
+        amount: p.amount,
+        status: p.status,
+        outstanding: "",
+        ref: p.reference || "",
+      })),
+    ];
+    downloadCSV(`oasis-statement-${(lease.unitLabel || "home").replace(/\W+/g, "-")}`, [
+      { key: "kind", label: "Type" },
+      { key: "date", label: "Month or date" },
+      { key: "amount", label: "Amount (KES)" },
+      { key: "status", label: "Status" },
+      { key: "outstanding", label: "Still owed (KES)" },
+      { key: "ref", label: "Reference" },
+    ], rows);
+  };
+
   const ledger = lease?.ledger;
   const manager = lease?.assignedBy;
 
@@ -158,6 +193,7 @@ const TenantDashboard = () => {
         onChange={setTab}
         options={[
           { value: "overview", label: "Overview", icon: Home },
+          { value: "start", label: "Getting started", icon: Flag, count: stepsLeft || undefined },
           { value: "rent", label: "Rent & deposit", icon: Wallet, count: ledger?.pendingCount },
           { value: "repairs", label: "Repairs", icon: Wrench, count: openRepairs.length },
           { value: "viewings", label: "Viewings", icon: CalendarCheck, count: upcomingViewings.length },
@@ -213,6 +249,22 @@ const TenantDashboard = () => {
                 </Card>
               )}
 
+              {lease.depositSettlement?.status && lease.depositSettlement.status !== "none" && (
+                <DepositSettlementCard lease={lease} onChanged={load} />
+              )}
+
+              {stepsLeft > 0 && (
+                <Card className="flex-row flex-wrap items-center gap-3 rounded-2xl border-primary/25 bg-primary/5 p-4 text-sm">
+                  <Flag className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="flex-1">
+                    Next step: <strong>{steps.find((x) => !x.done)?.label}</strong>
+                  </span>
+                  <Button size="sm" variant="outline" onClick={() => setTab("start")}>
+                    See all steps
+                  </Button>
+                </Card>
+              )}
+
               <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
                 <Card className="gap-0 overflow-hidden rounded-2xl p-0">
                   <div className="relative flex aspect-[16/7] items-center justify-center bg-gradient-to-br from-primary/15 to-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_30%)]">
@@ -234,9 +286,9 @@ const TenantDashboard = () => {
                         {formatDate(lease.startDate, { month: "short", year: "numeric" })}
                       </p>
                     </div>
-                    <div className="flex gap-2">
-                      <Button className="gap-2" onClick={() => setPayOpen(true)}>
-                        <ReceiptText className="h-4 w-4" /> Record a payment
+                    <div className="flex flex-wrap gap-2">
+                      <Button className="gap-2" onClick={() => setCardOpen(true)}>
+                        <CreditCard className="h-4 w-4" /> Pay now
                       </Button>
                       <Button variant="outline" className="gap-2" onClick={() => setRepairOpen(true)}>
                         <Wrench className="h-4 w-4" /> Report repair
@@ -312,6 +364,10 @@ const TenantDashboard = () => {
         </div>
       )}
 
+      {tab === "start" && (
+        <GettingStarted user={user} lease={lease} viewings={viewings} onChanged={load} onPay={() => setCardOpen(true)} />
+      )}
+
       {tab === "rent" &&
         (lease ? (
           <div className="space-y-6">
@@ -328,11 +384,33 @@ const TenantDashboard = () => {
               </Stat>
             </div>
 
+            {lease.depositSettlement?.status && lease.depositSettlement.status !== "none" && (
+              <DepositSettlementCard lease={lease} onChanged={load} />
+            )}
+
+            <PayToNotice payTo={lease.payTo} />
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold">Monthly statement</h2>
-              <Button className="gap-2" onClick={() => setPayOpen(true)}>
-                <Plus className="h-4 w-4" /> Record a payment
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={exportStatement}>
+                  <Download className="h-3.5 w-3.5" /> CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => downloadHouseRulesPDF({ property: lease.property, tenantName: user?.name, unitLabel: lease.unitLabel })}
+                >
+                  <FileText className="h-3.5 w-3.5" /> House rules
+                </Button>
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setPayOpen(true)}>
+                  <Plus className="h-3.5 w-3.5" /> Record a payment
+                </Button>
+                <Button size="sm" className="gap-1.5" onClick={() => setCardOpen(true)}>
+                  <CreditCard className="h-3.5 w-3.5" /> Pay now
+                </Button>
+              </div>
             </div>
             <StatementTable ledger={ledger} />
 
@@ -406,6 +484,11 @@ const TenantDashboard = () => {
                         View <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
+                    {v.status === "confirmed" && (
+                      <Button variant="outline" size="sm" className="gap-1" onClick={() => downloadViewingICS(v)}>
+                        <CalendarPlus className="h-3.5 w-3.5" /> Calendar
+                      </Button>
+                    )}
                     {open && (
                       <Button variant="ghost" size="sm" className="gap-1 text-destructive" onClick={() => cancelViewing(v)}>
                         <XCircle className="h-3.5 w-3.5" /> Cancel
@@ -432,6 +515,7 @@ const TenantDashboard = () => {
         </div>
       )}
 
+      <PaystackCheckout open={cardOpen} onOpenChange={setCardOpen} lease={lease} onPaid={load} />
       <RecordPaymentDialog open={payOpen} onOpenChange={setPayOpen} lease={lease} mode="tenant" onRecorded={load} />
       {leases.length > 0 && (
         <ReportRepairDialog

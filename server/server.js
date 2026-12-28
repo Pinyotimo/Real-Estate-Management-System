@@ -32,6 +32,7 @@ const rentRoutes = require("./routes/rentRoutes");
 const repairRoutes = require("./routes/repairRoutes");
 const viewingRoutes = require("./routes/viewingRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 
 // 3. Import Custom Error Middleware
 const errorMiddleware = require("./middleware/errorMiddleware");
@@ -41,6 +42,7 @@ connectDB();
 
 // Initialize Express App
 const app = express();
+app.set("trust proxy", 1);
 
 // Global Middleware
 app.use(cors());
@@ -66,6 +68,7 @@ app.use("/api/rent", rentRoutes);
 app.use("/api/repairs", repairRoutes);
 app.use("/api/viewings", viewingRoutes);
 app.use("/api/onboarding", onboardingRoutes);
+app.use("/api/reports", reportRoutes);
 
 // Error Handling Middleware (must be after routes)
 app.use(errorMiddleware);

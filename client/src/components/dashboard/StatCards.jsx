@@ -49,7 +49,7 @@ const StatCards = ({ financials = {}, loading = false, className = "" }) => {
     {
       id: "income",
       title: "Total Income",
-      subtitle: "Collected rent",
+      subtitle: "Confirmed rent, all time",
       value: totalIncome,
       icon: TrendingUp,
       iconClass: "bg-success/10 text-success",
@@ -57,7 +57,7 @@ const StatCards = ({ financials = {}, loading = false, className = "" }) => {
     {
       id: "arrears",
       title: "Tenant Arrears",
-      subtitle: "Pending rent",
+      subtitle: "Owed by current tenants",
       value: totalArrears,
       icon: AlertTriangle,
       iconClass: "bg-warning/10 text-warning",

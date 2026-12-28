@@ -219,6 +219,44 @@ const loginUser = async (req, res) => {
   }
 };
 
+// Demo accounts that the seed script creates. Only usable when DEMO_MODE=true.
+const DEMO_ACCOUNTS = {
+  tenant: "tenant@oasis.test",
+  hunter: "hunter@oasis.test",
+  landlord: "landlord@oasis.test",
+  agent: "agent@oasis.test",
+  pending_landlord: "newlandlord@oasis.test",
+  admin: "admin@oasis.test",
+};
+const demoEnabled = () => process.env.DEMO_MODE === "true";
+
+// @route GET /api/auth/demo
+const getDemoConfig = (req, res) => {
+  res.json({ success: true, data: { enabled: demoEnabled(), roles: demoEnabled() ? Object.keys(DEMO_ACCOUNTS) : [] } });
+};
+
+// @route POST /api/auth/demo   body: { role }
+const demoLogin = async (req, res) => {
+  if (!demoEnabled()) return res.status(404).json({ success: false, message: "Demo sign-in is off." });
+  const email = DEMO_ACCOUNTS[req.body.role];
+  const user = email && (await User.findOne({ email }));
+  if (!user) return res.status(404).json({ success: false, message: "Run npm run seed to create the demo accounts." });
+  res.json({
+    success: true,
+    data: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      onboarding: user.onboarding,
+      canPublish: user.canPublish(),
+      demo: true,
+      token: generateToken(user._id, user.tokenVersion),
+    },
+  });
+};
+
 // @desc    Get current logged-in user's profile
 // @route   GET /api/auth/me
 // @access  Private
@@ -304,4 +342,6 @@ const updateProfile = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, getMe, updateProfile };
+module.exports = {
+  getDemoConfig,
+  demoLogin, registerUser, loginUser, getMe, updateProfile };
