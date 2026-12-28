@@ -25,6 +25,7 @@ import MyProperties from "./features/property/MyProperties";
 import AssignmentDetail from "./pages/agent/AssignmentDetail";
 import SavedHomesPage from "./pages/SavedHomesPage";
 import ManageRent from "./pages/manage/ManageRent";
+import AnalyticsPage from "./pages/analytics/AnalyticsPage";
 import ManageRepairs from "./pages/manage/ManageRepairs";
 import ManageViewings from "./pages/manage/ManageViewings";
 import OnboardingPage from "./pages/onboarding/OnboardingPage";
@@ -115,6 +116,7 @@ function App() {
                       </AdminRoute>
                     }
                   />
+                  <Route path="/analytics" element={<AgentRoute><AnalyticsPage /></AgentRoute>} />
                   <Route path="/manage/rent" element={<AgentRoute><ManageRent /></AgentRoute>} />
                   <Route path="/manage/repairs" element={<AgentRoute><ManageRepairs /></AgentRoute>} />
                   <Route path="/manage/viewings" element={<AgentRoute><ManageViewings /></AgentRoute>} />

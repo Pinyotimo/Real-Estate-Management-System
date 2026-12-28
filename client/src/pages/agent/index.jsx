@@ -15,7 +15,7 @@ import AssignmentsTab from "../../components/dashboard/AssignmentsTab";
 
 import AgentDashboardHeader from "./AgentDashboardHeader";
 import AgentAnalyticsStrip from "./AgentAnalyticsStrip";
-import PortfolioCharts from "@/components/charts/PortfolioCharts";
+import { AnalyticsDashboard } from "@/components/analytics";
 import LoadingState from "./LoadingState";
 import ErrorState from "./ErrorState";
 import ConfirmModal from "../../components/ui/ConfirmModal";
@@ -243,7 +243,7 @@ const AgentDashboard = () => {
       {/* Financial Stat Cards */}
       <StatCards financials={financials} />
 
-      <PortfolioCharts />
+      <AnalyticsDashboard compact showSummary={false} />
 
       {/* Tab Navigation Bar */}
       <div

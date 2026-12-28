@@ -1,99 +1,61 @@
-import React from "react";
 import PropTypes from "prop-types";
-import { Users, UserX, Building2, ClipboardList } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Building2, UserX, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const AdminTabs = ({
-  activeTab,
-  onTabChange,
-  counts = { users: 0, suspended: 0, properties: 0, audit: 0 },
-}) => {
+/** Underline tabs for the admin sections. Scrolls sideways on small screens; arrow keys move focus. */
+const AdminTabs = ({ activeTab, onTabChange, counts = {} }) => {
   const tabs = [
-    {
-      id: "users",
-      label: "Active Users",
-      count: counts?.users ?? 0,
-      icon: Users,
-    },
-    {
-      id: "suspended",
-      label: "Suspended",
-      count: counts?.suspended ?? 0,
-      icon: UserX,
-      alertBadge: (counts?.suspended ?? 0) > 0,
-    },
-    {
-      id: "properties",
-      label: "Properties",
-      count: counts?.properties ?? 0,
-      icon: Building2,
-    },
-    {
-      id: "audit",
-      label: "Audit Logs",
-      count: counts?.audit ?? 0,
-      icon: ClipboardList,
-    },
+    { id: "analytics", label: "Overview", icon: LayoutDashboard },
+    { id: "users", label: "Users", count: counts.users, icon: Users },
+    { id: "suspended", label: "Suspended", count: counts.suspended, icon: UserX, alert: counts.suspended > 0 },
+    { id: "properties", label: "Properties", count: counts.properties, icon: Building2 },
+    { id: "audit", label: "Audit log", count: counts.audit, icon: ClipboardList },
   ];
-
+  const onKey = (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const i = tabs.findIndex((t) => t.id === activeTab);
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    onTabChange(next.id);
+    document.getElementById(`tab-${next.id}`)?.focus();
+  };
   return (
-    <div
-      className="flex flex-wrap gap-2 p-1.5 bg-muted rounded-xl border border-border mb-6"
-      role="tablist"
-      aria-label="Admin Dashboard Navigation"
-    >
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const isActive = activeTab === tab.id;
-
-        return (
-          <button
-            key={tab.id}
-            role="tab"
-            id={`tab-${tab.id}`}
-            aria-selected={isActive}
-            aria-controls={`panel-${tab.id}`}
-            onClick={() => onTabChange(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              isActive
-                ? "bg-card text-foreground shadow-xs border border-border"
-                : "text-muted-foreground hover:text-foreground hover:bg-card/50"
-            }`}
-          >
-            <Icon
-              className={`w-4 h-4 ${
-                isActive ? "text-primary" : "text-muted-foreground"
-              }`}
-            />
-            <span>{tab.label}</span>
-
-            {/* Count Badge */}
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors border ${
-                isActive
-                  ? "bg-primary/10 text-primary border-primary/20"
-                  : tab.alertBadge
-                  ? "bg-destructive/10 text-destructive border-destructive/20"
-                  : "bg-muted-foreground/10 text-muted-foreground border-border/50"
-              }`}
+    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label="Admin sections" onKeyDown={onKey} className="flex min-w-max gap-1 border-b border-border">
+        {tabs.map(({ id, label, count, icon: Icon, alert }) => {
+          const on = activeTab === id;
+          return (
+            <button
+              key={id}
+              id={`tab-${id}`}
+              role="tab"
+              type="button"
+              aria-selected={on}
+              tabIndex={on ? 0 : -1}
+              onClick={() => onTabChange(id)}
+              className={cn(
+                "relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                on ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
             >
-              {tab.count.toLocaleString()}
-            </span>
-          </button>
-        );
-      })}
+              <Icon className={cn("h-4 w-4", on ? "text-primary" : "")} aria-hidden />
+              {label}
+              {typeof count === "number" && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                    alert ? "bg-destructive/12 text-destructive" : on ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
-
-AdminTabs.propTypes = {
-  activeTab: PropTypes.string.isRequired,
-  onTabChange: PropTypes.func.isRequired,
-  counts: PropTypes.shape({
-    users: PropTypes.number,
-    suspended: PropTypes.number,
-    properties: PropTypes.number,
-    audit: PropTypes.number,
-  }),
-};
+AdminTabs.propTypes = { activeTab: PropTypes.string.isRequired, onTabChange: PropTypes.func.isRequired, counts: PropTypes.object };
 
 export default AdminTabs;

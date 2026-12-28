@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const ListingReport = require('../models/ListingReport');
 const Property = require('../models/Property');
 const Inquiry = require('../models/Inquiry'); // Assumes Inquiry model exists
 
@@ -18,6 +19,13 @@ const getAdminStats = async (req, res) => {
     const totalTenants = await User.countDocuments({ role: 'tenant' });
     const totalProperties = await Property.countDocuments();
     const totalInquiries = await Inquiry.countDocuments();
+    const [totalLandlords, availableProperties, occupiedProperties, pendingApprovals, openReports] = await Promise.all([
+      User.countDocuments({ role: 'landlord' }),
+      Property.countDocuments({ status: 'available', hidden: { $ne: true } }),
+      Property.countDocuments({ status: 'occupied' }),
+      User.countDocuments({ role: { $in: ['landlord', 'agent'] }, 'onboarding.status': 'pending' }),
+      ListingReport.countDocuments({ status: 'open' }),
+    ]);
 
     res.status(200).json({
       success: true,
@@ -27,6 +35,11 @@ const getAdminStats = async (req, res) => {
         totalTenants,
         totalProperties,
         totalInquiries,
+        totalLandlords,
+        availableProperties,
+        occupiedProperties,
+        pendingApprovals,
+        openReports,
       },
     });
   } catch (error) {

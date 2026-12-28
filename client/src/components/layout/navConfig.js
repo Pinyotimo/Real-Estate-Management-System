@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BarChart3,
   Bell,
+  ChartNoAxesCombined,
   CalendarCheck,
   ClipboardCheck,
   Flag,
@@ -33,6 +34,7 @@ const I = {
   repairsT: { to: "/tenant-dashboard?tab=repairs", label: "Repairs", short: "Repairs", icon: Wrench },
   viewingsT: { to: "/tenant-dashboard?tab=viewings", label: "Viewings", short: "Viewings", icon: CalendarCheck },
   portfolio: { to: "/agent-dashboard", label: "Dashboard", short: "Dashboard", icon: BarChart3 },
+  analytics: { to: "/analytics", label: "Analytics", short: "Analytics", icon: ChartNoAxesCombined },
   rentM: { to: "/manage/rent", label: "Rent & deposits", short: "Rent", icon: Wallet },
   repairsM: { to: "/manage/repairs", label: "Repairs", short: "Repairs", icon: Wrench },
   viewingsM: { to: "/manage/viewings", label: "Viewings", short: "Viewings", icon: CalendarCheck },
@@ -68,13 +70,13 @@ export const navFor = (user) => {
   }
   const manager = pendingOnboarding
     ? [I.onboarding, I.browse, I.saved]
-    : [I.portfolio, I.rentM, I.repairsM, I.viewingsM, I.listings];
+    : [I.portfolio, I.analytics, I.rentM, I.repairsM, I.listings];
   const managerMore = pendingOnboarding
     ? [I.onboarding, I.browse, I.map, I.saved, I.notifications]
-    : [I.portfolio, I.rentM, I.repairsM, I.viewingsM, I.listings, I.addListing, I.browse, I.map, I.saved, I.notifications];
+    : [I.portfolio, I.analytics, I.rentM, I.repairsM, I.viewingsM, I.listings, I.addListing, I.browse, I.map, I.saved, I.notifications];
   if (role === "admin") {
     return {
-      primary: [I.admin, I.approvals, I.reports, I.portfolio, I.rentM],
+      primary: [I.admin, I.analytics, I.approvals, I.reports, I.rentM],
       tabs: [I.admin, I.approvals, I.rentM, I.repairsM],
       more: [I.admin, I.approvals, I.reports, ...managerMore],
     };

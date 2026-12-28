@@ -29,6 +29,7 @@ const tenantRoutes = require("./routes/tenantRoutes");
 const tenantAssignmentRoutes = require("./routes/assignmentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const rentRoutes = require("./routes/rentRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const repairRoutes = require("./routes/repairRoutes");
 const viewingRoutes = require("./routes/viewingRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
@@ -74,6 +75,7 @@ app.use("/api/tenant", tenantRoutes);
 app.use("/api/assignments", tenantAssignmentRoutes); // Fixed variable reference
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/rent", rentRoutes);
+app.use("/api/analytics", analyticsRoutes);
 app.use("/api/repairs", repairRoutes);
 app.use("/api/viewings", viewingRoutes);
 app.use("/api/onboarding", onboardingRoutes);
