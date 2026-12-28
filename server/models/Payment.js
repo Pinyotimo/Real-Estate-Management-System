@@ -16,7 +16,7 @@ const paymentSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["mpesa", "bank", "cash", "card"],
+      enum: ["mpesa", "bank", "cash", "card", "paystack"],
       default: "mpesa",
     },
     // Reference from the payer, e.g. the M-Pesa code "SGH7K2L9QX"
@@ -29,6 +29,8 @@ const paymentSchema = new mongoose.Schema(
       default: "confirmed", // older records were all treated as paid
     },
     note: { type: String, trim: true },
+    // "paystack_test" for simulated Paystack checkouts. No real money moves.
+    gateway: { type: String },
     recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewedAt: { type: Date },

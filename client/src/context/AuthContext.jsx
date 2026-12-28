@@ -172,6 +172,24 @@ export const AuthProvider = ({ children }) => {
     navigate('/login');
   }, [navigate]);
 
+  // Demo sign-in (only works when the server runs with DEMO_MODE=true)
+  const demoLogin = useCallback(
+    async (role, { redirect = true } = {}) => {
+      try {
+        const { data } = await api.post('/auth/demo', { role });
+        const payload = data?.data || data;
+        const { token, ...userData } = payload;
+        if (token) setAuthToken(token);
+        setUser(userData);
+        if (redirect) navigate(destinationFor(userData));
+        return { success: true, user: userData };
+      } catch (err) {
+        return { success: false, error: err.response?.data?.message || 'Demo sign-in is not available.' };
+      }
+    },
+    [navigate]
+  );
+
   // Memoized context payload
   const value = useMemo(
     () => ({
@@ -181,11 +199,12 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated: Boolean(user),
       role: user?.role || null,
       login,
+      demoLogin,
       register,
       logout,
       refreshUser,
     }),
-    [user, loading, login, register, logout, refreshUser]
+    [user, loading, login, demoLogin, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

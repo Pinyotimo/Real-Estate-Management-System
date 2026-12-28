@@ -12,6 +12,8 @@ const ROUTES = [
   ["/add", "Add a listing", "Manage"],
   ["/onboarding", "Onboarding", "Account"],
   ["/admin/onboarding", "Approvals", "Admin"],
+  ["/admin/reports", "Listing reports", "Admin"],
+  ["/safety", "Safety tips", "Help"],
   ["/admin", "Admin dashboard", "Admin"],
   ["/notifications", "Notifications", "Account"],
   ["/profile", "My profile", "Account"],

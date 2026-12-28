@@ -1,1182 +1,543 @@
-import OasisLogo from "@/components/brand/OasisLogo";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  BarChart3,
-  Bell,
+  BadgeCheck,
+  BellRing,
   Building2,
-  Check,
-  ClipboardList,
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardCheck,
   CreditCard,
-  Home,
-  Key,
-  LayoutDashboard,
-  MapPinned,
+  FileSpreadsheet,
+  FileText,
+  Flag,
+  HandCoins,
+  KeyRound,
+  MapPin,
   Menu,
   Search,
-  Shield,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
-  TrendingUp,
-  Users,
+  UserCog,
+  Wallet,
   Wrench,
-  X,
 } from "lucide-react";
 
-import ThemeToggle from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import API from "@/api";
+import OasisLogo from "@/components/brand/OasisLogo";
+import ThemeToggle from "@/components/ThemeToggle";
+import PropertyCard from "@/components/PropertyList/PropertyCard";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/context/AuthContext";
+import { formatKES } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-/* -------------------------------------------------------------------------- */
-/*  Content                                                                   */
-/* -------------------------------------------------------------------------- */
-
-const NAV_LINKS = [
-  { label: "Features", href: "#features" },
-  { label: "Workspaces", href: "#workspaces" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Listings", href: "#listings" },
+const NAV = [
+  { href: "#how", label: "How it works" },
+  { href: "#roles", label: "Who it's for" },
+  { href: "#safety", label: "Safety" },
+  { href: "#homes", label: "Homes" },
 ];
 
-const STATS = [
-  { target: 47, suffix: "", label: "Counties you can search" },
-  { target: 4, suffix: "", label: "Role workspaces" },
-  { target: 6, suffix: "", label: "Repair progress stages" },
-  { target: 24, suffix: "/7", label: "Tenant portal access" },
-];
+const fadeUp = (reduce, delay = 0) =>
+  reduce
+    ? {}
+    : {
+        initial: { opacity: 0, y: 24 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, margin: "-60px" },
+        transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] },
+      };
 
-const FEATURES = [
-  {
-    Icon: Search,
-    title: "House hunting that works on a phone",
-    body: "Search by estate, budget and bedrooms, save homes to your account and request a viewing in two taps.",
-  },
-  {
-    Icon: TrendingUp,
-    title: "Rent, balances and deposits",
-    body: "Every tenant sees what they owe, what's confirmed and the deposit held. Landlords see arrears per unit in KES.",
-  },
-  {
-    Icon: Key,
-    title: "M-Pesa friendly",
-    body: "Tenants record their M-Pesa code and the landlord or agent confirms it. Receipts and statements update straight away.",
-  },
-  {
-    Icon: Wrench,
-    title: "Repairs with real progress",
-    body: "Report a leak with priority and access notes, then follow it from submitted to scheduled to fixed, with every update logged.",
-  },
-  {
-    Icon: Bell,
-    title: "Live notifications",
-    body: "Viewing requests, payments to confirm and repair updates reach the right person the moment they happen.",
-  },
-  {
-    Icon: Shield,
-    title: "Verified landlords and agents",
-    body: "Landlords and agents complete onboarding, including the EARB number for agents, and an admin approves them before they list.",
-  },
-];
-
-const WORKSPACES = [
-  {
-    Icon: Key,
-    role: "Tenant",
-    accent: "text-emerald-600 dark:text-emerald-400",
-    chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
-    summary:
-      "Find a home, then live in it calmly: rent balance, deposit, receipts and repair requests in one portal.",
-    points: ["Saved homes & viewings", "Rent balance & receipts", "Repair tracking"],
-  },
-  {
-    Icon: Building2,
-    role: "Landlord",
-    accent: "text-amber-600 dark:text-amber-400",
-    chip: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
-    summary:
-      "See every unit, who's in it and what's owed. Confirm payments and follow repairs without phone calls.",
-    points: ["Arrears per unit", "Deposits held", "Repair approvals"],
-  },
-  {
-    Icon: ClipboardList,
-    role: "Agent",
-    accent: "text-brand-blue",
-    chip: "bg-brand-very-light-blue text-brand-blue border-brand-blue/25",
-    summary:
-      "Run the day to day for your landlords: listings, viewings, tenant move-ins, collections and fundis.",
-    points: ["Listings & viewings", "Collections", "Maintenance pipeline"],
-  },
-  {
-    Icon: Shield,
-    role: "Admin",
-    accent: "text-purple-600 dark:text-purple-400",
-    chip: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800",
-    summary:
-      "Approve landlords and agents, manage users and keep an audit trail of every action on the platform.",
-    points: ["Onboarding approvals", "User management", "Audit log"],
-  },
-];
-
-const STEPS = [
-  {
-    Icon: Search,
-    title: "Find a home",
-    body: "Browse homes across Kenya, save the ones you like and book a viewing with the landlord or agent.",
-  },
-  {
-    Icon: LayoutDashboard,
-    title: "Join with the right role",
-    body: "Tenants start right away. Landlords and agents complete a short onboarding and are approved by Oasis.",
-  },
-  {
-    Icon: BarChart3,
-    title: "Live in it, manage it",
-    body: "Rent, deposits, payments and repairs flow into the same numbers for tenant, landlord and agent.",
-  },
-];
-
-const FALLBACK_PROPERTIES = [
-  {
-    _id: "sample-1",
-    title: "Garden Court — 3 Bedroom Apartment",
-    price: 85000,
-    estate: "Kilimani",
-    county: "Nairobi",
-    houseType: "apartment",
-    bedrooms: 3,
-    bathrooms: 2,
-    status: "vacant",
-  },
-  {
-    _id: "sample-2",
-    title: "Riverside Heights — 2 Bedroom Apartment",
-    price: 65000,
-    estate: "Westlands",
-    county: "Nairobi",
-    houseType: "apartment",
-    bedrooms: 2,
-    bathrooms: 2,
-    status: "occupied",
-  },
-  {
-    _id: "sample-3",
-    title: "Karen Grove — 4 Bedroom House",
-    price: 145000,
-    estate: "Karen",
-    county: "Nairobi",
-    houseType: "house",
-    bedrooms: 4,
-    bathrooms: 3,
-    status: "vacant",
-  },
-];
-
-const formatPrice = (price) =>
-  new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(price || 0);
-
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-/* -------------------------------------------------------------------------- */
-/*  Motion primitives                                                         */
-/* -------------------------------------------------------------------------- */
-
-const Reveal = ({ children, delay = 0, variant = "up", className = "" }) => {
-  const [visible, setVisible] = useState(false);
+/* Counts up once when it scrolls into view. */
+const CountUp = ({ to, suffix = "", prefix = "" }) => {
   const ref = useRef(null);
-
+  const inView = useInView(ref, { once: true });
+  const reduce = useReducedMotion();
+  const [val, setVal] = useState(reduce ? to : 0);
   useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-
-    let observer;
-    if (typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.disconnect();
-          }
-        },
-        { threshold: 0.05, rootMargin: "0px 0px -60px 0px" }
-      );
-      observer.observe(node);
-    }
-
-    const poll = setInterval(() => {
-      const rect = node.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom > 0) {
-        setVisible(true);
-        observer?.disconnect();
-        clearInterval(poll);
-      }
-    }, 300);
-
-    return () => {
-      observer?.disconnect();
-      clearInterval(poll);
-    };
-  }, []);
-
-  const variantClass =
-    variant === "left" ? "reveal-left" : variant === "scale" ? "reveal-scale" : "reveal";
-
-  return (
-    <div
-      ref={ref}
-      className={`${variantClass} ${visible ? "reveal--in" : ""} ${className}`.trim()}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-};
-
-const Counter = ({ target, suffix = "", decimals = 0, duration = 1600 }) => {
-  const ref = useRef(null);
-  const started = useRef(false);
-  const [display, setDisplay] = useState(0);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-
-    if (prefersReducedMotion()) {
-      setDisplay(target);
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || started.current) return;
-        started.current = true;
-        const start = performance.now();
-        const tick = (now) => {
-          const progress = Math.min((now - start) / duration, 1);
-          const eased = 1 - Math.pow(1 - progress, 3);
-          setDisplay(target * eased);
-          if (progress < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        observer.disconnect();
-      },
-      { threshold: 0.4 }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [target, decimals, duration]);
-
+    if (!inView || reduce) return undefined;
+    const c = animate(0, to, { duration: 1.4, ease: "easeOut", onUpdate: (v) => setVal(Math.round(v)) });
+    return () => c.stop();
+  }, [inView, to, reduce]);
   return (
     <span ref={ref} className="tabular-nums">
-      {display.toLocaleString("en-KE", {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      })}
+      {prefix}
+      {val.toLocaleString()}
       {suffix}
     </span>
   );
 };
 
-const ScrollProgress = () => {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const update = () => {
-      const root = document.documentElement;
-      const max = root.scrollHeight - root.clientHeight;
-      const progress = max > 0 ? root.scrollTop / max : 0;
-      if (ref.current) {
-        ref.current.style.transform = `scaleX(${progress})`;
-      }
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
-
-  return <div ref={ref} className="scroll-progress" style={{ transform: "scaleX(0)" }} />;
-};
-
-const SectionNav = () => {
-  const [active, setActive] = useState("");
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        });
-      },
-      { rootMargin: "-35% 0px -55% 0px" }
-    );
-
-    NAV_LINKS.forEach((link) => {
-      const id = link.href.slice(1);
-      const node = document.getElementById(id);
-      if (node) observer.observe(node);
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
+/* Hero graphic: a stylised map of Nairobi estates with pins, plus floating cards
+   for a verified listing, a rent receipt and a repair update. All SVG + CSS. */
+const HeroGraphic = () => {
+  const reduce = useReducedMotion();
+  const float = (d = 0, y = 10) =>
+    reduce ? {} : { animate: { y: [0, -y, 0] }, transition: { duration: 6, repeat: Infinity, ease: "easeInOut", delay: d } };
+  const pins = [
+    { x: 118, y: 92, p: "45k" },
+    { x: 250, y: 66, p: "120k" },
+    { x: 196, y: 168, p: "32k" },
+    { x: 322, y: 150, p: "85k" },
+    { x: 86, y: 196, p: "18k" },
+  ];
   return (
-    <div className="section-nav mx-auto max-w-3xl" role="navigation" aria-label="Section">
-      {NAV_LINKS.map((link) => (
-        <a
-          key={link.href}
-          href={link.href}
-          className="section-nav-link"
-          data-active={active === link.href.slice(1)}
-        >
-          {link.label}
-        </a>
-      ))}
-      <Link to="/register" className="section-nav-link hidden sm:block">
-        Get started
-      </Link>
+    <div className="relative mx-auto aspect-[5/4] w-full max-w-xl" aria-hidden="true">
+      <div className="absolute inset-[6%] overflow-hidden rounded-[2rem] border border-border bg-card shadow-2xl shadow-primary/10">
+        <svg viewBox="0 0 400 280" className="h-full w-full">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M20 0H0V20" fill="none" stroke="var(--border)" strokeWidth="0.6" />
+            </pattern>
+            <linearGradient id="water" x1="0" x2="1">
+              <stop offset="0" stopColor="var(--primary)" stopOpacity="0.18" />
+              <stop offset="1" stopColor="var(--primary)" stopOpacity="0.05" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="280" fill="var(--muted)" opacity="0.35" />
+          <rect width="400" height="280" fill="url(#grid)" />
+          <path d="M-10 230 C 80 200, 140 250, 220 220 S 360 190, 420 215 L 420 290 L -10 290 Z" fill="url(#water)" />
+          <path d="M0 120 C 90 110, 160 140, 230 118 S 340 80, 400 96" fill="none" stroke="var(--primary)" strokeOpacity="0.35" strokeWidth="5" strokeLinecap="round" />
+          <path d="M150 0 C 160 70, 140 150, 175 280" fill="none" stroke="var(--muted-foreground)" strokeOpacity="0.25" strokeWidth="4" strokeLinecap="round" />
+          <path d="M300 0 C 280 90, 320 180, 290 280" fill="none" stroke="var(--muted-foreground)" strokeOpacity="0.2" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 8" />
+          {[
+            [40, 40, 50, 34],
+            [210, 24, 60, 26],
+            [330, 200, 50, 40],
+            [30, 140, 40, 30],
+            [240, 190, 36, 24],
+          ].map(([x, y, w, h], i) => (
+            <rect key={i} x={x} y={y} width={w} height={h} rx="6" fill="var(--primary)" opacity="0.07" />
+          ))}
+          {pins.map((p, i) => (
+            <g key={p.p} transform={`translate(${p.x} ${p.y})`}>
+              {!reduce && (
+                <circle r="10" fill="var(--primary)" opacity="0.25">
+                  <animate attributeName="r" values="6;20;6" dur="3s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.35;0;0.35" dur="3s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+                </circle>
+              )}
+              <rect x="-20" y="-30" width="40" height="18" rx="9" fill="var(--primary)" />
+              <text y="-17.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--primary-foreground)">
+                {p.p}
+              </text>
+              <circle r="4" fill="var(--primary)" stroke="var(--card)" strokeWidth="2" />
+            </g>
+          ))}
+        </svg>
+      </div>
+
+      <motion.div {...float(0, 8)} className="absolute left-0 top-[10%] w-48 rounded-2xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur sm:w-56">
+        <div className="mb-2 h-16 rounded-xl bg-gradient-to-br from-primary/30 via-primary/10 to-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_20%)]" />
+        <p className="text-xs font-semibold text-foreground">2-bed, Kilimani</p>
+        <div className="mt-1 flex items-center justify-between">
+          <span className="text-xs font-bold text-primary">KES 65,000/mo</span>
+          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <BadgeCheck className="h-3 w-3" /> Verified
+          </span>
+        </div>
+      </motion.div>
+
+      <motion.div {...float(1.2, 10)} className="absolute bottom-[6%] right-0 w-52 rounded-2xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur sm:w-60">
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600">
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold text-foreground">Rent confirmed</p>
+            <p className="text-[11px] text-muted-foreground">December · Unit 4A</p>
+          </div>
+          <span className="ml-auto text-xs font-bold tabular-nums">{formatKES(45000)}</span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+          <motion.div
+            className="h-full rounded-full bg-emerald-500"
+            initial={reduce ? false : { width: "10%" }}
+            animate={{ width: "100%" }}
+            transition={{ duration: 2.2, delay: 0.6, ease: "easeOut" }}
+          />
+        </div>
+        <p className="mt-1.5 text-[10px] text-muted-foreground">Balance KES 0 · Deposit held in full</p>
+      </motion.div>
+
+      <motion.div {...float(2.2, 6)} className="absolute right-[4%] top-[2%] flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
+        <Wrench className="h-3.5 w-3.5 text-primary" />
+        <span className="text-[11px] font-medium text-foreground">Plumber booked for Tue</span>
+      </motion.div>
     </div>
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/*  Header                                                                    */
-/* -------------------------------------------------------------------------- */
-
-const LandingHeader = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 8);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    document.body.classList.toggle("overflow-hidden", isMenuOpen);
-    return () => document.body.classList.remove("overflow-hidden");
-  }, [isMenuOpen]);
-
-  return (
-    <header
-      className={`sticky top-0 z-50 w-full border-b transition-all duration-300 ${
-        isScrolled
-          ? "border-border bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70"
-          : "border-transparent bg-background/60 backdrop-blur-sm"
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/landing" className="group flex items-center gap-2.5">
-          <OasisLogo size="sm" />
-        </Link>
-
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Button
-            asChild
-            variant="ghost"
-            className="hidden h-9 px-3 text-sm sm:inline-flex"
-          >
-            <Link to="/login">Sign in</Link>
-          </Button>
-          <Button asChild className="h-9 gap-1.5 px-3.5 text-sm">
-            <Link to="/register">
-              Get started
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen((value) => !value)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={isMenuOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
-          >
-            {isMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
-        </div>
-      </div>
-
-      {isMenuOpen && (
-        <nav
-          className="slide-down overflow-hidden border-t border-border bg-background md:hidden"
-          aria-label="Mobile"
-        >
-          <div className="flex flex-col gap-1 p-4">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setIsMenuOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                {link.label}
-              </a>
-            ))}
-            <Button asChild variant="outline" className="mt-2 w-full">
-              <Link to="/login" onClick={() => setIsMenuOpen(false)}>
-                Sign in
-              </Link>
-            </Button>
-          </div>
-        </nav>
-      )}
-    </header>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/*  3D hero                                                                   */
-/* -------------------------------------------------------------------------- */
-
-const HERO_STATS = [
-  { label: "Occupancy", value: "92%", tone: "text-brand-blue" },
-  { label: "Collections", value: "98%", tone: "text-emerald-600 dark:text-emerald-400" },
-  { label: "Arrears", value: "4", tone: "text-amber-600 dark:text-amber-400" },
+const STEPS = [
+  { icon: Search, title: "Search", body: "Filter by estate, budget and bedrooms, or browse the map." },
+  { icon: CalendarCheck, title: "Book a viewing", body: "Pick a day and time. The landlord or agent confirms in the app." },
+  { icon: KeyRound, title: "Get your lease", body: "After the viewing, you're added to the unit with your email." },
+  { icon: FileText, title: "Read the house rules", body: "Download them as a PDF and accept them in the app." },
+  { icon: Wallet, title: "Pay deposit and rent", body: "Pay through the app so every shilling is on record." },
+  { icon: ClipboardCheck, title: "Move-in checklist", body: "Note anything broken on day one. It protects your deposit." },
+  { icon: Wrench, title: "Live and report repairs", body: "Report a problem and follow each step until it's fixed." },
 ];
 
-const HERO_BARS = [38, 52, 44, 61, 55, 72, 66, 84, 78, 92];
+const ROLES = [
+  {
+    icon: KeyRound,
+    title: "Tenants",
+    points: ["Balance, deposit and receipts in one place", "Pay by card (test mode) or log M-Pesa codes", "Repairs with a progress timeline", "Deposit refund you can agree or dispute"],
+    cta: { to: "/register", label: "Find a home" },
+  },
+  {
+    icon: Building2,
+    title: "Landlords",
+    points: ["Rent roll per household, with arrears", "Collection, occupancy and arrears charts", "Deposit deductions with a record", "Export rent and payments to CSV"],
+    cta: { to: "/register", label: "List your property" },
+  },
+  {
+    icon: UserCog,
+    title: "Agents",
+    points: ["Manage units for several landlords", "Confirm viewings and payments", "Schedule and update repairs", "Verified badge once approved"],
+    cta: { to: "/register", label: "Join as an agent" },
+  },
+];
 
-const HeroScene = () => {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+const SAFETY = [
+  { icon: BadgeCheck, title: "Verified listers", body: "Landlords and agents are checked by an admin before they can publish homes." },
+  { icon: ShieldAlert, title: "No pay before viewing", body: "We warn on every listing: never send a deposit for a home you haven't seen." },
+  { icon: HandCoins, title: "Checked payment details", body: "Tenants only see a Paybill or account an admin has checked. Changes are re-checked." },
+  { icon: Flag, title: "Report a listing", body: "Spot a scam or a home that's already let? Report it and an admin reviews it." },
+];
 
-  const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setTilt({
-      x: (event.clientX - rect.left) / rect.width - 0.5,
-      y: (event.clientY - rect.top) / rect.height - 0.5,
-    });
-  };
+const FEATURES = [
+  { icon: MapPin, title: "Map search", body: "See homes on a map of Nairobi and beyond." },
+  { icon: CreditCard, title: "Paystack checkout", body: "Card payments in test mode while live keys are set up." },
+  { icon: BellRing, title: "Notifications", body: "Viewings, payments and repairs, as they happen." },
+  { icon: FileSpreadsheet, title: "CSV exports", body: "Statements, rent rolls, payments and repairs." },
+  { icon: ShieldCheck, title: "Audit trail", body: "Who changed what, and when, for money and approvals." },
+  { icon: Sparkles, title: "Themes", body: "Oasis, Savanna and classic, in light or dark." },
+];
 
-  const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
-
-  return (
-    <div
-      className="relative"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -top-10 bottom-0 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-blue/25 via-brand-blue/5 to-transparent blur-2xl"
-      />
-
-      <div className="scene-wrapper">
-        <div
-          className="scene-3d perspective-1400"
-          style={{
-            transform: `rotateX(${10 - tilt.y * 7}deg) rotateY(${tilt.x * 9 - 7}deg)`,
-          }}
-        >
-        <div className="scene-grid-floor" />
-        <div
-          className="orb"
-          style={{
-            width: 260,
-            height: 260,
-            top: "4%",
-            left: "-8%",
-            background: "var(--brand-blue)",
-          }}
-        />
-        <div
-          className="orb"
-          style={{
-            width: 200,
-            height: 200,
-            right: "-4%",
-            bottom: "8%",
-            background: "var(--brand-light-blue)",
-            animationDelay: "-5s",
-          }}
-        />
-
-        {/* Main dashboard panel */}
-        <div
-          className="glass-panel preserve-3d relative"
-          style={{ transform: "translateZ(40px)", borderRadius: 28 }}
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-            </div>
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-              <MapPinned className="h-3 w-3" />
-              Portfolio · Nairobi
-            </span>
-          </div>
-
-          <div className="grid gap-4 p-4 sm:grid-cols-[1.15fr_1fr] sm:p-5">
-            <div className="space-y-3">
-              {HERO_STATS.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex items-center justify-between rounded-xl border border-border bg-card px-3.5 py-3"
-                >
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {stat.label}
-                  </span>
-                  <span className={`text-base font-bold ${stat.tone}`}>{stat.value}</span>
-                </div>
-              ))}
-
-              <div className="rounded-xl border border-border bg-card p-3.5">
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">Revenue trend</span>
-                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    +12.4%
-                  </span>
-                </div>
-                <div className="flex h-16 items-end gap-1.5">
-                  {HERO_BARS.map((height, index) => (
-                    <span
-                      key={index}
-                      className="bar-grow flex-1 rounded-t-sm bg-brand-blue/25 last:bg-brand-blue"
-                      style={{
-                        "--bar-height": `${height}%`,
-                        "--bar-delay": `${300 + index * 50}ms`,
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {FALLBACK_PROPERTIES.map((property, index) => (
-                <div
-                  key={property._id}
-                  className="slide-in flex items-center gap-3 rounded-xl border border-border bg-card p-2.5"
-                  style={{ "--slide-delay": `${150 + index * 100}ms` }}
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-very-light-blue text-brand-blue">
-                    <Home className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-foreground">
-                      {property.title}
-                    </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {property.estate}, {property.county}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-xs font-bold text-foreground">
-                    {formatPrice(property.price).replace("KES", "KSh")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Floating glass cards */}
-        <div
-          className="absolute right-2 top-4 hidden sm:block"
-          style={{ transform: "translateZ(110px)" }}
-        >
-          <div className="glass-panel float-slow w-40 rounded-2xl p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Rent collected
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-foreground">KSh 1.2M</p>
-            <p className="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-              +8.2% this month
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="absolute bottom-8 left-2 hidden sm:block"
-          style={{ transform: "translateZ(90px)" }}
-        >
-          <div className="glass-panel float-medium w-36 rounded-2xl p-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-very-light-blue text-brand-blue">
-                <TrendingUp className="h-4 w-4" />
-              </span>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Occupancy
-              </p>
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-foreground">92%</p>
-          </div>
-        </div>
-
-        <div
-          className="absolute -right-3 top-1/2 hidden lg:block"
-          style={{ transform: "translateZ(140px)" }}
-        >
-          <div className="glass-panel float-fast w-32 rounded-2xl p-3.5">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              New listing
-            </p>
-            <p className="mt-1 truncate text-xs font-semibold text-foreground">
-              Garden Court
-            </p>
-            <p className="text-[10px] text-muted-foreground">Kilimani · 3 bed</p>
-          </div>
-        </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const Hero = () => (
-  <section className="relative overflow-hidden border-b border-border">
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklch,var(--brand-blue)_14%,transparent),transparent)]"
-    />
-
-    <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-20">
-      <div className="rise-in min-w-0" style={{ "--rise-delay": "0ms" }}>
-        <Badge
-          variant="secondary"
-          className="mb-5 gap-1.5 rounded-full border border-brand-blue/20 bg-brand-very-light-blue px-3 py-1 text-brand-blue"
-        >
-          <Sparkles className="h-3 w-3" />
-          For tenants, landlords and agents
-        </Badge>
-
-        <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Find a home.
-          <span className="text-gradient block">Manage it with ease.</span>
-        </h1>
-
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Oasis brings house hunting, rent and deposits, M-Pesa payments and
-          repairs into one place, with a workspace for tenants, landlords and
-          agents.
-        </p>
-
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Button asChild size="lg" className="h-11 gap-2 px-6">
-            <Link to="/register">
-              Get started
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-11 px-6">
-            <Link to="/">Find a home</Link>
-          </Button>
-        </div>
-
-        <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5">
-          {["No credit card required", "Role-based from day one", "Full audit trail"].map(
-            (item) => (
-              <li
-                key={item}
-                className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-              >
-                <Check className="h-3.5 w-3.5 text-brand-blue" />
-                {item}
-              </li>
-            )
-          )}
-        </ul>
-      </div>
-
-      <div className="rise-in min-w-0" style={{ "--rise-delay": "120ms" }}>
-        <HeroScene />
-      </div>
-    </div>
-  </section>
-);
-
-/* -------------------------------------------------------------------------- */
-/*  Stats                                                                     */
-/* -------------------------------------------------------------------------- */
-
-const StatsBand = () => (
-  <section className="border-b border-border bg-muted/40">
-    <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px overflow-hidden px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-      {STATS.map((stat, index) => (
-        <Reveal key={stat.label} delay={index * 70} variant="up">
-          <div className="px-2 py-8 text-center">
-            <p className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              <Counter
-                target={stat.target}
-                suffix={stat.suffix}
-                decimals={stat.decimals || 0}
-              />
-            </p>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {stat.label}
-            </p>
-          </div>
-        </Reveal>
-      ))}
-    </div>
-  </section>
-);
-
-/* -------------------------------------------------------------------------- */
-/*  Sections                                                                  */
-/* -------------------------------------------------------------------------- */
-
-const SectionHeading = ({ eyebrow, title, body, align = "center" }) => (
-  <div className={`max-w-2xl ${align === "center" ? "mx-auto text-center" : ""}`}>
-    <Badge
-      variant="secondary"
-      className="mb-4 gap-1.5 rounded-full border border-brand-blue/20 bg-brand-very-light-blue px-3 py-1 text-brand-blue"
-    >
-      <Sparkles className="h-3 w-3" />
-      {eyebrow}
-    </Badge>
-    <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-      {title}
-    </h2>
-    {body && (
-      <p className="mt-3 text-base leading-relaxed text-muted-foreground">{body}</p>
-    )}
-  </div>
-);
-
-const Features = () => (
-  <section id="features" className="scroll-mt-28 py-20">
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <Reveal>
-        <SectionHeading
-          eyebrow="Capabilities"
-          title="Everything a rental touches, in one place"
-          body="No more chasing M-Pesa messages, WhatsApp photos of leaks and spreadsheets of who paid. It all lives here."
-        />
-      </Reveal>
-
-      <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((feature, index) => (
-          <Reveal key={feature.title} delay={index * 60}>
-            <Card className="card-shine tilt-card group h-full gap-0 border-border bg-card p-6 shadow-soft">
-              <span className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-very-light-blue text-brand-blue transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-                <feature.Icon className="h-5 w-5" />
-              </span>
-              <h3 className="text-base font-semibold tracking-tight text-foreground">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {feature.body}
-              </p>
-            </Card>
-          </Reveal>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-const Workspaces = () => (
-  <section
-    id="workspaces"
-    className="scroll-mt-28 border-y border-border bg-muted/30 py-20"
-  >
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <Reveal>
-        <SectionHeading
-          eyebrow="Workspaces"
-          title="A tailored home for every role"
-          body="The same platform, three focused experiences. Each role sees the tools and numbers that matter to them — and nothing else."
-        />
-      </Reveal>
-
-      <div className="mt-14 grid gap-6 lg:grid-cols-3">
-        {WORKSPACES.map((workspace, index) => (
-          <Reveal key={workspace.role} delay={index * 80} variant="scale">
-            <Card className="card-shine tilt-card h-full gap-0 border-border bg-card p-6 shadow-soft sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl border ${workspace.chip}`}
-                >
-                  <workspace.Icon className="h-5 w-5" />
-                </span>
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-border text-[11px] font-semibold text-muted-foreground"
-                >
-                  {workspace.role}
-                </Badge>
-              </div>
-
-              <h3 className="mt-5 text-lg font-semibold tracking-tight text-foreground">
-                {workspace.role} workspace
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {workspace.summary}
-              </p>
-
-              <ul className="mt-5 space-y-2.5 border-t border-border pt-5">
-                {workspace.points.map((point) => (
-                  <li
-                    key={point}
-                    className="flex items-center gap-2.5 text-sm text-text-secondary"
-                  >
-                    <Check className={`h-4 w-4 shrink-0 ${workspace.accent}`} />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </Reveal>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-const HowItWorks = () => (
-  <section id="how-it-works" className="scroll-mt-28 py-20">
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <Reveal>
-        <SectionHeading eyebrow="How it works" title="Up and running in three steps" />
-      </Reveal>
-
-      <div className="mt-14 grid gap-6 md:grid-cols-3">
-        {STEPS.map((step, index) => (
-          <Reveal key={step.title} delay={index * 100}>
-            <div className="relative h-full">
-              {index < STEPS.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-11 top-11 hidden h-px w-[calc(100%-2.5rem)] bg-border md:block"
-                />
-              )}
-              <div className="relative">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-blue/25 bg-brand-very-light-blue text-brand-blue">
-                  <step.Icon className="h-5 w-5" />
-                </span>
-                <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Step {index + 1}
-                </p>
-                <h3 className="mt-1 text-base font-semibold tracking-tight text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {step.body}
-                </p>
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </div>
-  </section>
-);
-
-const FeaturedListings = () => {
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
+const LandingPage = () => {
+  const reduce = useReducedMotion();
+  const { user } = useAuth();
+  const [homes, setHomes] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    let active = true;
-
-    API.get("/properties")
-      .then(({ data }) => {
-        if (!active) return;
-        const list = data?.data || [];
-        setProperties(list.length ? list.slice(0, 3) : FALLBACK_PROPERTIES);
-      })
-      .catch(() => {
-        if (active) setProperties(FALLBACK_PROPERTIES);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
+    let alive = true;
+    API.get("/properties", { params: { sort: "newest", available: "true" } })
+      .then(({ data }) => alive && setHomes((data.data || []).slice(0, 3)))
+      .catch(() => {});
     return () => {
-      active = false;
+      alive = false;
     };
   }, []);
 
+  const home = user ? (user.role === "tenant" ? "/tenant-dashboard" : "/") : "/";
+
   return (
-    <section
-      id="listings"
-      className="scroll-mt-28 border-y border-border bg-muted/30 py-20"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <SectionHeading
-            eyebrow="Live listings"
-            title="See what is on the market right now"
-            body="A sample of the properties currently published across our portfolio. Sign in to search the complete index."
-          />
-        </Reveal>
-
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
-            ? [1, 2, 3].map((item) => (
-                <Card key={item} className="gap-0 border-border bg-card p-0">
-                  <Skeleton className="h-40 w-full rounded-none" />
-                  <div className="space-y-3 p-5">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-3 w-2/3" />
-                  </div>
-                </Card>
-              ))
-            : properties.map((property, index) => (
-                <Reveal key={property._id || index} delay={index * 80} variant="scale">
-                  <Card className="card-shine tilt-card group h-full gap-0 overflow-hidden border-border bg-card p-0 shadow-soft">
-                    <div className="relative flex h-40 items-center justify-center bg-brand-very-light-blue/50">
-                      <Home className="h-12 w-12 text-brand-blue/40" />
-                      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-2.5 py-1 text-[11px] font-semibold text-text-secondary backdrop-blur">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            property.status?.toLowerCase() === "vacant"
-                              ? "bg-emerald-500"
-                              : "bg-amber-500"
-                          }`}
-                        />
-                        {property.status?.toLowerCase() === "vacant"
-                          ? "Vacant"
-                          : "Occupied"}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-1 flex-col p-5">
-                      <h3 className="line-clamp-1 text-sm font-semibold text-foreground">
-                        {property.title}
-                      </h3>
-                      <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                        {property.estate}
-                        {property.county ? `, ${property.county}` : ""}
-                      </p>
-
-                      <p className="mt-3 text-lg font-bold tracking-tight text-foreground">
-                        {formatPrice(property.price).replace("KES", "KSh")}
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">
-                          / month
-                        </span>
-                      </p>
-
-                      <div className="mt-auto flex items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                        {property.bedrooms > 0 && <span>{property.bedrooms} bed</span>}
-                        {property.bathrooms > 0 && (
-                          <span>· {property.bathrooms} bath</span>
-                        )}
-                        {property.houseType && (
-                          <span className="ml-auto capitalize">{property.houseType}</span>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                </Reveal>
-              ))}
-        </div>
-
-        <Reveal delay={200}>
-          <div className="mt-10 flex justify-center">
-            <Button asChild variant="outline" size="lg" className="h-11 gap-2 px-6">
-              <Link to="/">
-                View the full portfolio
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-};
-
-const CallToAction = () => (
-  <section className="py-20">
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <Reveal variant="scale">
-        <div className="gradient-border relative overflow-hidden rounded-3xl px-6 py-14 text-center shadow-float sm:px-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-blue/30 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-brand-light-blue/30 blur-3xl"
-          />
-
-          <div className="relative mx-auto max-w-2xl">
-            <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Ready to find, rent or manage a home?
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Tenants can start in a minute. Landlords and agents finish a short
-              onboarding and we approve them before their listings go live.
-            </p>
-
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="h-11 gap-2 bg-brand-blue px-6 text-white hover:bg-brand-blue-dark"
-              >
-                <Link to="/register">
-                  Create your account
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-11 px-6"
-              >
-                <Link to="/login">Sign in instead</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Reveal>
-    </div>
-  </section>
-);
-
-const LandingFooter = () => (
-  <footer className="border-t border-border bg-muted/30">
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-10 md:flex-row md:justify-between">
-        <div className="max-w-sm">
-          <Link to="/landing" className="flex items-center gap-2.5">
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+          <Link to="/landing" aria-label="Oasis home">
             <OasisLogo size="sm" />
           </Link>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            A single workspace for listings, occupancy, rent roll, payments,
-            and tenant operations.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Product
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-              <li>
-                <a href="#features" className="transition-colors hover:text-foreground">
-                  Features
-                </a>
-              </li>
-              <li>
-                <a href="#workspaces" className="transition-colors hover:text-foreground">
-                  Workspaces
-                </a>
-              </li>
-              <li>
-                <a href="#listings" className="transition-colors hover:text-foreground">
-                  Listings
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Account
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-              <li>
-                <Link to="/login" className="transition-colors hover:text-foreground">
-                  Sign in
+          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Sections">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                {n.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            {user ? (
+              <Button asChild size="sm" className="gap-1.5">
+                <Link to={home}>
+                  Open Oasis <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-              </li>
-              <li>
-                <Link to="/register" className="transition-colors hover:text-foreground">
-                  Create account
-                </Link>
-              </li>
-              <li>
-                <Link to="/" className="transition-colors hover:text-foreground">
-                  Browse properties
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Company
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-              <li className="flex items-center gap-1.5">
-                <Shield className="h-3.5 w-3.5" />
-                Privacy
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CreditCard className="h-3.5 w-3.5" />
-                Billing
-              </li>
-              <li className="flex items-center gap-1.5">
-                <Bell className="h-3.5 w-3.5" />
-                Status
-              </li>
-            </ul>
+              </Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                  <Link to="/login">Sign in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to="/register">Get started</Link>
+                </Button>
+              </>
+            )}
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="top" className="pb-6">
+                <SheetHeader>
+                  <SheetTitle>Oasis</SheetTitle>
+                </SheetHeader>
+                <nav className="grid gap-1 px-4" aria-label="Sections">
+                  {NAV.map((n) => (
+                    <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">
+                      {n.label}
+                    </a>
+                  ))}
+                  {!user && (
+                    <Link to="/login" className="rounded-xl px-3 py-3 text-base font-medium hover:bg-muted">
+                      Sign in
+                    </Link>
+                  )}
+                </nav>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
-        <span>
-          © {new Date().getFullYear()} Oasis Property Management.
-          All rights reserved.
-        </span>
-        <span>Built for modern property teams.</span>
-      </div>
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <motion.div
+            className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-primary/20 blur-3xl"
+            animate={reduce ? undefined : { x: [0, 40, 0], y: [0, 30, 0] }}
+            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            className="absolute -right-24 top-24 h-[22rem] w-[22rem] rounded-full bg-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_10%)] blur-3xl"
+            animate={reduce ? undefined : { x: [0, -30, 0], y: [0, 40, 0] }}
+            transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </div>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:pb-24">
+          <div>
+            <motion.p {...fadeUp(reduce)} className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary">
+              <ShieldCheck className="h-3.5 w-3.5" /> Verified landlords. Payments on record.
+            </motion.p>
+            <motion.h1 {...fadeUp(reduce, 0.05)} className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              Renting in Kenya,{" "}
+              <span className="bg-gradient-to-r from-primary to-[color-mix(in_oklch,var(--primary),var(--oasis-sand,var(--accent))_55%)] bg-clip-text text-transparent">
+                without the guesswork
+              </span>
+            </motion.h1>
+            <motion.p {...fadeUp(reduce, 0.1)} className="mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
+              Find a home, book a viewing, pay rent and deposit, and follow repairs, all in one place. Landlords and agents see
+              every household's balance at a glance.
+            </motion.p>
+            <motion.div {...fadeUp(reduce, 0.15)} className="mt-7 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="gap-2 rounded-xl">
+                <Link to="/">
+                  <Search className="h-4 w-4" /> Browse homes
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="gap-2 rounded-xl">
+                <Link to="/?view=map">
+                  <MapPin className="h-4 w-4" /> Open the map
+                </Link>
+              </Button>
+            </motion.div>
+            <motion.dl {...fadeUp(reduce, 0.2)} className="mt-10 grid max-w-md grid-cols-3 gap-4">
+              {[
+                { n: 17, s: "+", l: "demo homes" },
+                { n: 7, s: "", l: "move-in steps" },
+                { n: 100, s: "%", l: "payments on record" },
+              ].map((x) => (
+                <div key={x.l}>
+                  <dt className="sr-only">{x.l}</dt>
+                  <dd className="text-2xl font-bold text-foreground sm:text-3xl">
+                    <CountUp to={x.n} suffix={x.s} />
+                  </dd>
+                  <p className="text-xs text-muted-foreground">{x.l}</p>
+                </div>
+              ))}
+            </motion.dl>
+          </div>
+          <motion.div initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+            <HeroGraphic />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="scroll-mt-20 border-y border-border bg-muted/30 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <motion.div {...fadeUp(reduce)} className="max-w-2xl">
+            <p className="text-sm font-semibold text-primary">For new tenants</p>
+            <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">From search to settled, step by step</h2>
+            <p className="mt-2 text-muted-foreground">Your tenant page walks you through each step and shows what's next.</p>
+          </motion.div>
+          <ol className="relative mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            {STEPS.map((s, i) => (
+              <motion.li
+                key={s.title}
+                {...fadeUp(reduce, i * 0.06)}
+                className="group relative rounded-2xl border border-border bg-card p-4 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+                    <s.icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-bold text-muted-foreground">0{i + 1}</span>
+                </div>
+                <h3 className="mt-3 text-sm font-semibold">{s.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.body}</p>
+              </motion.li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Roles */}
+      <section id="roles" className="scroll-mt-20 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <motion.h2 {...fadeUp(reduce)} className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
+            One place for everyone in the building
+          </motion.h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {ROLES.map((r, i) => (
+              <motion.div
+                key={r.title}
+                {...fadeUp(reduce, i * 0.08)}
+                className="relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition hover:shadow-xl"
+              >
+                <div aria-hidden="true" className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 blur-2xl" />
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+                  <r.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-xl font-semibold">{r.title}</h3>
+                <ul className="mt-3 flex-1 space-y-2">
+                  {r.points.map((p) => (
+                    <li key={p} className="flex gap-2 text-sm text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {p}
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild variant="outline" className="mt-5 w-fit gap-1.5 rounded-xl">
+                  <Link to={r.cta.to}>
+                    {r.cta.label} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Safety */}
+      <section id="safety" className="scroll-mt-20 py-4 sm:py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <motion.div
+            {...fadeUp(reduce)}
+            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_35%)] p-6 text-primary-foreground sm:p-10"
+          >
+            <svg aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 opacity-15" viewBox="0 0 100 100">
+              <path d="M50 5 L88 20 V48 C88 72 70 88 50 95 C30 88 12 72 12 48 V20 Z" fill="none" stroke="currentColor" strokeWidth="3" />
+              <path d="M34 50 L46 62 L68 38" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="relative max-w-2xl">
+              <p className="text-sm font-semibold opacity-80">Legitimacy and fraud</p>
+              <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Built to stop rental scams</h2>
+              <p className="mt-2 opacity-85">Fake listings and "pay the deposit to hold it" tricks cost renters every month. Oasis is designed around them.</p>
+            </div>
+            <div className="relative mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {SAFETY.map((s) => (
+                <div key={s.title} className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+                  <s.icon className="h-5 w-5" />
+                  <h3 className="mt-2 font-semibold">{s.title}</h3>
+                  <p className="mt-1 text-sm opacity-85">{s.body}</p>
+                </div>
+              ))}
+            </div>
+            <Button asChild variant="secondary" className="relative mt-6 gap-1.5 rounded-xl">
+              <Link to="/safety">
+                Read the safety guide <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="py-16 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <motion.div key={f.title} {...fadeUp(reduce, (i % 3) * 0.06)} className="flex gap-3 rounded-2xl border border-border bg-card p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+                <f.icon className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold">{f.title}</h3>
+                <p className="text-sm text-muted-foreground">{f.body}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* Homes */}
+      {homes.length > 0 && (
+        <section id="homes" className="scroll-mt-20 border-t border-border bg-muted/30 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <motion.h2 {...fadeUp(reduce)} className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Newly listed
+              </motion.h2>
+              <Button asChild variant="outline" className="gap-1.5 rounded-xl">
+                <Link to="/">
+                  See all homes <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {homes.map((p, i) => (
+                <motion.div key={p._id} {...fadeUp(reduce, i * 0.08)}>
+                  <PropertyCard property={p} />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* CTA */}
+      <section className="py-16 sm:py-20">
+        <motion.div {...fadeUp(reduce)} className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to move in, or to list?</h2>
+          <p className="mt-2 text-muted-foreground">Create a free account. Landlords and agents are verified before their homes go live.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button asChild size="lg" className="rounded-xl">
+              <Link to="/register">Create an account</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="rounded-xl">
+              <Link to="/login">I have an account</Link>
+            </Button>
+          </div>
+        </motion.div>
+      </section>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <OasisLogo size="sm" />
+          <nav className="flex flex-wrap gap-4" aria-label="Footer">
+            <Link to="/" className="hover:text-foreground">
+              Homes
+            </Link>
+            <Link to="/safety" className="hover:text-foreground">
+              Safety
+            </Link>
+            <Link to="/register" className="hover:text-foreground">
+              List a property
+            </Link>
+          </nav>
+          <p className={cn("text-xs")}>© {new Date().getFullYear()} Oasis Property Management · Nairobi</p>
+        </div>
+      </footer>
     </div>
-  </footer>
-);
-
-/* -------------------------------------------------------------------------- */
-/*  Page                                                                      */
-/* -------------------------------------------------------------------------- */
-
-const LandingPage = () => (
-  <div className="min-h-screen bg-background text-foreground">
-    <a
-      href="#main-content"
-      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-brand-blue focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
-    >
-      Skip to main content
-    </a>
-
-    <ScrollProgress />
-    <LandingHeader />
-
-    <main id="main-content">
-      <Hero />
-      <div className="px-4 py-4 sm:px-6 lg:px-8">
-        <SectionNav />
-      </div>
-      <StatsBand />
-      <Features />
-      <Workspaces />
-      <HowItWorks />
-      <FeaturedListings />
-      <CallToAction />
-    </main>
-
-    <LandingFooter />
-  </div>
-);
+  );
+};
 
 export default LandingPage;

@@ -76,4 +76,18 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize, requireApproved };
+// Sets req.user when a valid token is sent, and carries on as a guest otherwise.
+const optionalAuth = async (req, res, next) => {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) return next();
+  try {
+    const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET || "fallback_jwt_secret_key_12345");
+    const user = await User.findById(decoded.id).select("-password");
+    if (user && !user.suspended && (decoded.tokenVersion || 0) === (user.tokenVersion || 0)) req.user = user;
+  } catch {
+    /* treat as guest */
+  }
+  return next();
+};
+
+module.exports = { protect, authorize, requireApproved, optionalAuth };

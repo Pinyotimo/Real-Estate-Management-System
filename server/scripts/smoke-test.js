@@ -54,4 +54,69 @@ const ok=(c,m)=>{console.log((c?'PASS':'FAIL')+' '+m); if(!c) process.exitCode=1
  const sus=await j('PUT','/admin/users/'+me._id+'/suspend',AD);
  ok(sus.s===200&&!('password' in (sus.d.data||{})),'suspend returns no password hash');
  ok((await j('GET','/auth/me',L)).s>=401,'suspended token refused');
+
+ // ---- Round 2: demo sign-in, Paystack test mode, deposits, fraud checks ----
+ const demo=(await j('GET','/auth/demo')).d.data;
+ if(demo?.enabled){
+   const dl=await j('POST','/auth/demo',null,{role:'tenant'});
+   ok(dl.s===200&&dl.d.data.role==='tenant'&&!!dl.d.data.token,'demo sign-in as tenant');
+   ok((await j('POST','/auth/demo',null,{role:'superuser'})).s===404,'demo sign-in refuses unknown role');
+ } else console.log('SKIP demo sign-in (server not in DEMO_MODE)');
+
+ const TA=await login('tenant@oasis.test');
+ const leaseA=(await j('GET','/rent/my',TA)).d.data[0];
+ ok(!!leaseA&&'payTo' in leaseA,'tenant lease includes checked pay-to details');
+ const init=await j('POST','/rent/paystack/initialize',TA,{assignmentId:leaseA._id,amount:1000,paymentType:'rent'});
+ ok(init.s===201&&init.d.data.reference.startsWith('PSK_TEST_')&&init.d.data.mode==='simulation','paystack test checkout starts');
+ ok((await j('POST','/rent/paystack/initialize',H,{assignmentId:leaseA._id,amount:1000})).s===403,'cannot pay on someone else\'s lease');
+ const before=leaseA.ledger.rentPaid;
+ const ver=await j('POST','/rent/paystack/verify',TA,{reference:init.d.data.reference,outcome:'success'});
+ ok(ver.d.data?.status==='success'&&ver.d.data.payment.paymentMethod==='paystack'&&ver.d.data.payment.gateway==='paystack_test','paystack success records a test payment');
+ ok((await j('GET','/rent/my',TA)).d.data[0].ledger.rentPaid===before+1000,'paystack payment counts toward rent');
+ ok((await j('POST','/rent/paystack/verify',TA,{reference:init.d.data.reference,outcome:'success'})).s===400,'same checkout cannot be paid twice');
+ const init2=await j('POST','/rent/paystack/initialize',TA,{assignmentId:leaseA._id,amount:500});
+ ok((await j('POST','/rent/paystack/verify',TA,{reference:init2.d.data.reference,outcome:'failed'})).d.data.status==='failed','declined checkout records nothing');
+
+ ok(!!(await j('PUT','/rent/leases/'+leaseA._id+'/move-in',TA,{acceptRules:true})).d.data?.rulesAcceptedAt,'tenant accepts house rules');
+ ok((await j('PUT','/rent/leases/'+leaseA._id+'/move-in',H,{acceptRules:true})).s===403,'others cannot sign the move-in steps');
+
+ // Deposit settlement on the TL lease (deposit held 20,000)
+ ok((await j('PUT','/rent/leases/'+my._id+'/settlement',AD,{deductions:[{reason:'x',amount:30000}]})).s===400,'deductions above deposit refused');
+ const J=await login('joyce@oasis.test');
+ const jl=(await j('GET','/rent/my',J)).d.data[0];
+ ok(jl?.depositSettlement?.status==='proposed','seeded tenant has a settlement to review');
+ ok((await j('PUT','/rent/leases/'+jl._id+'/settlement/refund',AD,{method:'mpesa'})).s===400,'refund blocked until tenant agrees');
+ ok((await j('PUT','/rent/leases/'+jl._id+'/settlement/respond',J,{agree:true})).d.data.depositSettlement.status==='agreed','tenant agrees settlement');
+ const ref=await j('PUT','/rent/leases/'+jl._id+'/settlement/refund',AD,{method:'mpesa',reference:'SRF1234567'});
+ ok(ref.s===200&&ref.d.data.status==='terminated'&&ref.d.data.depositSettlement.status==='refunded','refund recorded, lease ended');
+
+ // Listing reports and hiding
+ const target=pub.find(x=>x.status==='available');
+ const rp=await j('POST','/reports',H,{propertyId:target._id,reason:'asked_payment_before_viewing',details:'Asked for deposit on WhatsApp'});
+ ok(rp.s===201,'house hunter reports a listing');
+ ok((await j('POST','/reports',H,{propertyId:target._id,reason:'fake_or_scam'})).s===409,'one open report per person per listing');
+ ok((await j('GET','/admin/reports',H)).s===403,'only admins see reports');
+ const rlist=(await j('GET','/admin/reports?status=open',AD)).d.data;
+ const mine=rlist.find(x=>String(x.property?._id||x.property)===String(target._id));
+ ok(!!mine,'admin sees the report');
+ ok((await j('PUT','/admin/reports/'+mine._id,AD,{status:'resolved',hideListing:true})).s===200,'admin hides the listing');
+ ok(!(await j('GET','/properties')).d.data.some(x=>x._id===target._id),'hidden listing gone from search');
+ ok((await j('GET','/properties/'+target._id)).s===404,'hidden listing detail is 404 for the public');
+
+ // Payout detail changes need an admin check
+ const pq=(await j('GET','/admin/onboarding?status=payout',AD)).d.data;
+ const l2=pq.find(u=>u.email==='landlord2@oasis.test');
+ ok(!!l2,'admin sees pending payout change');
+ ok((await j('PUT','/admin/onboarding/'+l2._id+'/payout',AD,{decision:'approve'})).s===200,'admin approves payout change');
+
+ // Admin tools are real and leave a record
+ ok((await j('PUT','/admin/users/'+me._id+'/role',AD,{role:'superadmin'})).s===400,'unknown role refused');
+ const logs=(await j('GET','/admin/audit-logs',AD)).d.data||[];
+ ok(logs.some(x=>/Suspended tl@x.test/.test(x.action)),'audit trail keeps admin actions in the database');
+
+ // Sign-in rate limit counts only failed attempts
+ let last=0; for(let i=0;i<11;i++) last=(await j('POST','/auth/login',null,{email:'nobody@x.test',password:'wrong'})).s;
+ ok(last===429,'repeated wrong passwords get rate limited');
+ let okLogins=true; for(let i=0;i<12;i++) okLogins=okLogins&&!!(await login('hunter@oasis.test'));
+ ok(okLogins,'successful sign-ins are not rate limited');
 })();

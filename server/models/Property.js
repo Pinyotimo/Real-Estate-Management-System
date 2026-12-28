@@ -29,6 +29,20 @@ const propertySchema = new mongoose.Schema(
     serviceCharge: { type: Number, default: 0 },
     availableFrom: { type: Date },
 
+    // Map position (see utils/geo.js). approximate=true means an area, not an exact pin.
+    geo: {
+      lat: { type: Number },
+      lng: { type: Number },
+      approximate: { type: Boolean, default: true },
+    },
+
+    // House rules shown to tenants and downloadable as a PDF. Empty = Oasis default rules.
+    houseRules: [{ type: String, trim: true, maxlength: 300 }],
+
+    // Moderation after a listing report
+    hidden: { type: Boolean, default: false },
+    hiddenReason: { type: String },
+
     // Occupancy
     status: {
       type: String,
@@ -53,5 +67,14 @@ const propertySchema = new mongoose.Schema(
 propertySchema.index({ county: 1, estate: 1 });
 propertySchema.index({ price: 1 });
 propertySchema.index({ status: 1 });
+
+// Keep the map position in step with the location fields.
+propertySchema.pre("save", function () {
+  if (this.isModified("mapLocation") || this.isModified("estate") || this.isModified("county") || !this.geo?.lat) {
+    const { locate } = require("../utils/geo");
+    const g = locate({ mapLocation: this.mapLocation, estate: this.estate, county: this.county, seed: String(this._id) });
+    if (g) this.geo = g;
+  }
+});
 
 module.exports = mongoose.models.Property || mongoose.model("Property", propertySchema);

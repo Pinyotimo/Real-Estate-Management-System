@@ -3,6 +3,10 @@ const Property = require('../models/Property');
 const Expense = require('../models/Expense');
 const Inquiry = require('../models/Inquiry');
 const User = require('../models/User');
+const TenantAssignment = require('../models/TenantAssignment');
+const Payment = require('../models/Payment');
+const Complaint = require('../models/Complaint');
+const { buildLedger } = require('../utils/ledger');
 
 // @desc    Get List of Registered Tenants
 // @route   GET /api/agent/tenants
@@ -79,8 +83,20 @@ const getAgentOverview = async (req, res) => {
     const expenses = await Expense.find({ user: agentId }).sort({ createdAt: -1 });
     const inquiries = await Inquiry.find({ propertyId: { $in: properties.map((p) => p._id) } }).sort({ createdAt: -1 });
 
-    const totalIncome = properties.reduce((acc, p) => acc + (p.status === 'occupied' ? p.rentPaid : 0), 0);
-    const totalArrears = properties.reduce((acc, p) => acc + (p.status === 'occupied' ? p.rentArrears : 0), 0);
+    // Money comes from the lease ledgers and confirmed payments, not the old per-property fields.
+    const ids = properties.map((p) => p._id);
+    const [leases, payments, openRepairs] = await Promise.all([
+      TenantAssignment.find({ property: { $in: ids }, status: { $in: ['active', 'notice_given', 'pending_documents', 'pending_invite'] } }).lean(),
+      Payment.find({ property: { $in: ids } }).lean(),
+      Complaint.countDocuments({ property: { $in: ids }, status: { $nin: ['resolved', 'closed'] } }),
+    ]);
+    const totalIncome = payments
+      .filter((x) => x.status === 'confirmed' && x.paymentType === 'rent')
+      .reduce((acc, x) => acc + x.amount, 0);
+    const totalArrears = leases.reduce((acc, l) => {
+      const ledger = buildLedger(l, payments.filter((x) => String(x.assignment) === String(l._id)));
+      return acc + Math.max(0, ledger.balance);
+    }, 0);
     const totalExpenses = expenses.filter((e) => !e.isLiability).reduce((acc, e) => acc + e.amount, 0);
     const totalLiabilities = expenses.filter((e) => e.isLiability).reduce((acc, e) => acc + e.amount, 0);
 
@@ -88,6 +104,7 @@ const getAgentOverview = async (req, res) => {
       success: true,
       data: {
         financials: { totalIncome, totalArrears, totalExpenses, totalLiabilities, netProfit: totalIncome - totalExpenses },
+        openRepairs,
         properties,
         expenses,
         inquiries,

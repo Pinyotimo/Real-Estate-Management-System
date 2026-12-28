@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { Bath, BedDouble, Heart, ImageOff, MapPin, Ruler, ShieldCheck } from "lucide-react";
+import { Bath, BadgeCheck, BedDouble, Heart, ImageOff, MapPin, Ruler, ShieldCheck } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -72,9 +72,14 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
             <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
             {status.label}
           </span>
-          {sale && (
-            <span className="card-chip absolute left-3 bottom-3 z-10 text-foreground">For sale</span>
-          )}
+          <div className="absolute bottom-3 left-3 z-10 flex gap-1.5">
+            {sale && <span className="card-chip text-foreground">For sale</span>}
+            {property.verifiedLister && (
+              <span className="card-chip text-emerald-700 dark:text-emerald-300" title="Lister checked by Oasis">
+                <BadgeCheck className="h-3.5 w-3.5" /> Verified
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">

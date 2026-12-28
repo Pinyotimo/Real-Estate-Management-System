@@ -5,7 +5,9 @@ import {
   Check,
   Clock,
   Coins,
+  Download,
   Info,
+  LogOut,
   Plus,
   Search,
   ShieldCheck,
@@ -24,6 +26,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { EmptyState, PageIntro, Pill, Segmented, Stat } from "@/components/oasis/primitives";
 import { BalanceText, PaymentList, StatementTable } from "@/components/rent/rentUi";
 import RecordPaymentDialog from "@/components/rent/RecordPaymentDialog";
+import SettlementDialog from "@/components/rent/SettlementDialog";
+import DepositSettlementCard from "@/components/rent/DepositSettlementCard";
+import { ArrearsBars, CollectionChart, OccupancyDonut } from "@/components/charts/OasisCharts";
+import { downloadCSV } from "@/lib/exporters";
 import { apiError, formatDate, formatKES } from "@/lib/format";
 import { useManaged } from "./useManaged";
 
@@ -34,6 +40,48 @@ const ManageRent = () => {
   const [payLease, setPayLease] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [settle, setSettle] = useState(null); // { lease, mode }
+
+  const SETTLE_LABEL = { proposed: "Refund proposed", disputed: "Disputed", agreed: "Refund agreed", refunded: "Refunded" };
+  const settleTone = { proposed: "warn", disputed: "bad", agreed: "default", refunded: "good" };
+
+  const exportRoll = () =>
+    downloadCSV(
+      `oasis-rent-roll-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Tenant", value: (l) => l.tenant?.name },
+        { label: "Phone", value: (l) => l.tenant?.phone },
+        { label: "Property", value: (l) => l.property?.title },
+        { label: "Unit", value: (l) => l.unitLabel },
+        { label: "Lease status", value: (l) => l.status },
+        { label: "Rent (KES)", value: (l) => l.ledger.rent },
+        { label: "Charged to date", value: (l) => l.ledger.rentCharged },
+        { label: "Paid to date", value: (l) => l.ledger.rentPaid },
+        { label: "Balance", value: (l) => l.ledger.balance },
+        { label: "Deposit required", value: (l) => l.ledger.depositRequired },
+        { label: "Deposit held", value: (l) => l.ledger.depositHeld },
+        { label: "Deposit settlement", value: (l) => l.depositSettlement?.status || "none" },
+        { label: "Next due", value: (l) => (l.ledger.nextDueDate ? String(l.ledger.nextDueDate).slice(0, 10) : "") },
+      ],
+      filtered
+    );
+
+  const exportPayments = () =>
+    downloadCSV(
+      `oasis-payments-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Date", value: (p) => String(p.paidAt || p.createdAt).slice(0, 10) },
+        { label: "Tenant", value: (p) => p.lease.tenant?.name },
+        { label: "Property", value: (p) => p.lease.property?.title },
+        { label: "Unit", value: (p) => p.lease.unitLabel },
+        { label: "Type", value: (p) => p.paymentType },
+        { label: "Method", value: (p) => (p.paymentMethod === "paystack" ? "paystack (test)" : p.paymentMethod) },
+        { label: "Amount (KES)", value: (p) => p.amount },
+        { label: "Status", value: (p) => p.status },
+        { label: "Reference", value: (p) => p.reference },
+      ],
+      leases.flatMap((l) => l.payments.map((p) => ({ ...p, lease: l })))
+    );
 
   const leases = useMemo(() => data?.leases || [], [data]);
   const totals = data?.totals;
@@ -90,6 +138,18 @@ const ManageRent = () => {
         icon={Wallet}
         title="Rent & deposits"
         description="Balances per tenant and unit, worked out from the lease and the payments you've confirmed."
+        actions={
+          leases.length > 0 && (
+            <>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={exportRoll}>
+                <Download className="h-3.5 w-3.5" /> Rent roll CSV
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={exportPayments}>
+                <Download className="h-3.5 w-3.5" /> Payments CSV
+              </Button>
+            </>
+          )
+        }
       />
 
       {error && (
@@ -99,11 +159,23 @@ const ManageRent = () => {
       )}
 
       {totals && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat icon={TrendingUp} label="Rent expected each month" value={formatKES(totals.expected)} hint={`${leases.length} active lease${leases.length === 1 ? "" : "s"}`} />
           <Stat icon={Coins} tone="good" label="Collected this month" value={formatKES(totals.collectedThisMonth)} />
-          <Stat icon={AlertTriangle} tone={totals.arrears ? "bad" : "good"} label="Arrears" value={formatKES(totals.arrears)} hint={`${leases.filter((l) => l.ledger.balance > 0).length} tenants owe rent`} />
+          <Stat icon={AlertTriangle} tone={totals.arrears ? "bad" : "good"} label="Arrears" value={formatKES(totals.arrears)} hint={(() => { const n = leases.filter((l) => l.ledger.balance > 0).length; return n === 1 ? "1 tenant owes rent" : `${n} tenants owe rent`; })()} />
           <Stat icon={ShieldCheck} label="Deposits held" value={formatKES(totals.depositsHeld)} hint={totals.depositsOutstanding ? `${formatKES(totals.depositsOutstanding)} still owed` : "All deposits paid"} />
+        </div>
+      )}
+
+      {data?.history && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <CollectionChart data={data.history} />
+          </div>
+          <OccupancyDonut data={data.occupancy || []} />
+          <div className="lg:col-span-3">
+            <ArrearsBars data={data.arrearsByProperty || []} />
+          </div>
         </div>
       )}
 
@@ -174,9 +246,10 @@ const ManageRent = () => {
                   </div>
                   <BalanceText ledger={l.ledger} className="text-sm font-semibold" />
                 </div>
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
                   <span>{formatKES(l.ledger.rent)}/mo · due {formatDate(l.ledger.nextDueDate, { day: "numeric", month: "short" })}</span>
                   {l.ledger.pendingCount > 0 && <Pill tone="warn">{l.ledger.pendingCount} to confirm</Pill>}
+                  {SETTLE_LABEL[l.depositSettlement?.status] && <Pill tone={settleTone[l.depositSettlement.status]}>{SETTLE_LABEL[l.depositSettlement.status]}</Pill>}
                 </div>
                 <Button
                   size="sm"
@@ -234,6 +307,11 @@ const ManageRent = () => {
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         {formatKES(l.ledger.depositHeld, { compact: true })} of {formatKES(l.ledger.depositRequired, { compact: true })}
                       </p>
+                      {SETTLE_LABEL[l.depositSettlement?.status] && (
+                        <Pill tone={settleTone[l.depositSettlement.status]} className="mt-1">
+                          {SETTLE_LABEL[l.depositSettlement.status]}
+                        </Pill>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(l.ledger.nextDueDate, { day: "numeric", month: "short" })}</td>
                     <td className="px-4 py-3 text-right">
@@ -260,11 +338,22 @@ const ManageRent = () => {
       <Card className="flex-row gap-3 rounded-2xl bg-muted/40 p-4 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
-          Live M-Pesa collection (an STK prompt on the tenant's phone and automatic matching from your Paybill) isn't switched
-          on yet. Until it is, tenants enter their M-Pesa code and you confirm it here.
+          Card payments run through a Paystack test checkout: they're marked "Paystack (test)" and no real money moves. Live
+          M-Pesa collection (an STK prompt and automatic matching from your Paybill) isn't switched on yet, so tenants who pay
+          by M-Pesa enter their code and you confirm it here.
         </p>
       </Card>
 
+      <SettlementDialog
+        open={Boolean(settle)}
+        onOpenChange={(o) => !o && setSettle(null)}
+        lease={settle?.lease}
+        mode={settle?.mode || "propose"}
+        onDone={() => {
+          if (settle?.mode === "refund") setDetailId(null);
+          reload();
+        }}
+      />
       <RecordPaymentDialog open={Boolean(payLease)} onOpenChange={(o) => !o && setPayLease(null)} lease={payLease} mode="manager" onRecorded={reload} />
 
       <Sheet open={Boolean(detail)} onOpenChange={(o) => !o && setDetail(null)}>
@@ -283,9 +372,29 @@ const ManageRent = () => {
                   <Stat label="Balance" value={<BalanceText ledger={detail.ledger} />} />
                   <Stat label="Deposit held" value={formatKES(detail.ledger.depositHeld)} hint={`${formatKES(detail.ledger.depositRequired)} required`} />
                 </div>
-                <Button className="w-full gap-2" onClick={() => setPayLease(detail)}>
-                  <Plus className="h-4 w-4" /> Record a payment
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button className="gap-2" onClick={() => setPayLease(detail)}>
+                    <Plus className="h-4 w-4" /> Record payment
+                  </Button>
+                  {!["agreed", "refunded"].includes(detail.depositSettlement?.status) && (
+                    <Button variant="outline" className="gap-2" onClick={() => setSettle({ lease: detail, mode: "propose" })}>
+                      <LogOut className="h-4 w-4" /> {detail.depositSettlement?.status && detail.depositSettlement.status !== "none" ? "Edit settlement" : "Move-out & deposit"}
+                    </Button>
+                  )}
+                </div>
+                {detail.depositSettlement?.status && detail.depositSettlement.status !== "none" && (
+                  <DepositSettlementCard
+                    lease={detail}
+                    viewer="manager"
+                    managerActions={
+                      detail.depositSettlement.status === "agreed" && (
+                        <Button className="gap-2" onClick={() => setSettle({ lease: detail, mode: "refund" })}>
+                          <Coins className="h-4 w-4" /> Record refund paid
+                        </Button>
+                      )
+                    }
+                  />
+                )}
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold">Statement</h3>
                   <StatementTable ledger={detail.ledger} />

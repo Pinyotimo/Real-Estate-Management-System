@@ -30,6 +30,8 @@ import ManageViewings from "./pages/manage/ManageViewings";
 import OnboardingPage from "./pages/onboarding/OnboardingPage";
 import OnboardingApprovals from "./pages/AdminDashboard/OnboardingApprovals";
 import NotFoundPage from "./pages/NotFoundPage";
+import SafetyPage from "./pages/SafetyPage";
+import ListingReports from "./pages/AdminDashboard/ListingReports";
 
 // ----- Route Guards -----
 // While the session is being restored we render nothing rather than bouncing
@@ -118,6 +120,8 @@ function App() {
                   <Route path="/manage/viewings" element={<AgentRoute><ManageViewings /></AgentRoute>} />
                   <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
                   <Route path="/admin/onboarding" element={<AdminRoute><OnboardingApprovals /></AdminRoute>} />
+                  <Route path="/admin/reports" element={<AdminRoute><ListingReports /></AdminRoute>} />
+                  <Route path="/safety" element={<SafetyPage />} />
                   <Route
                     path="/notifications"
                     element={

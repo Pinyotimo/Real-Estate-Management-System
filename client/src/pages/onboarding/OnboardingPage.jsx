@@ -135,7 +135,7 @@ const OnboardingPage = () => {
       const { data } = await API.put("/onboarding/me", { ...form, unitCount: Number(form.unitCount) || 0, submit });
       setOb(data.data.onboarding);
       await refreshUser();
-      toast.success(submit ? "Submitted. We'll let you know once you're approved." : "Saved.");
+      toast.success(data.message || (submit ? "Submitted. We'll let you know once you're approved." : "Saved."));
     } catch (err) {
       toast.error(apiError(err));
     } finally {
@@ -335,6 +335,43 @@ const OnboardingPage = () => {
             </div>
           </Card>
         </>
+      )}
+
+      {approved && (
+        <Card className="gap-4 rounded-2xl p-5">
+          <div>
+            <h2 className="font-semibold text-foreground">Where tenants pay rent</h2>
+            <p className="text-sm text-muted-foreground">
+              Tenants see these verified details in their Rent tab. A change is checked by an Oasis admin before tenants see it,
+              because a swapped Paybill is a common rent scam.
+            </p>
+          </div>
+          {ob.payoutChange?.requestedAt && (
+            <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 p-3 text-sm text-foreground">
+              <Hourglass className="h-4 w-4 text-amber-600" /> Change to {PAYOUT[ob.payoutChange.method]} {ob.payoutChange.reference} is
+              waiting for approval. Tenants still see {PAYOUT[ob.payoutMethod]} {ob.payoutReference}.
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div className="grid gap-1.5">
+              <Label htmlFor="o-pay2">Method</Label>
+              <NativeSelect id="o-pay2" value={form.payoutMethod} onChange={set("payoutMethod")}>
+                {Object.entries(PAYOUT).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="o-ref2">Number</Label>
+              <Input id="o-ref2" value={form.payoutReference} onChange={set("payoutReference")} />
+            </div>
+            <Button disabled={busy} onClick={() => save(false)}>
+              Save
+            </Button>
+          </div>
+        </Card>
       )}
 
       {approved && (

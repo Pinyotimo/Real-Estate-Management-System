@@ -6,11 +6,8 @@ const AuditLog = require("../models/AuditLog");
  */
 const createAuditLog = async (req, { action, module = "SYSTEM", status = "success", details = {} }) => {
   try {
-    const ipAddress =
-      req.headers["x-forwarded-for"]?.split(",")[0] ||
-      req.socket.remoteAddress ||
-      req.ip ||
-      "0.0.0.0";
+    // req.ip follows app.set("trust proxy"), so a client can't write a fake address into the log.
+    const ipAddress = req.ip || req.socket?.remoteAddress || "0.0.0.0";
       
     const userAgent = req.headers["user-agent"] || "Unknown Device";
 

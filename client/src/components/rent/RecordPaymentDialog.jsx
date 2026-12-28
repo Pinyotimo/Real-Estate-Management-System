@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiError, formatKES } from "@/lib/format";
-import { PAYMENT_METHODS, PAYMENT_TYPES } from "./rentUi";
+import { PAYMENT_METHODS, PAYMENT_TYPES, PayToNotice } from "./rentUi";
 
 /**
  * Tenants: record a payment they already made (an M-Pesa code is required) so
@@ -64,13 +64,16 @@ const RecordPaymentDialog = ({ open, onOpenChange, lease, mode = "tenant", onRec
           </DialogHeader>
 
           {!isManager && (
-            <div className="flex gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p>
-                Pay with M-Pesa to your landlord's Paybill or Till as usual, then enter the confirmation code from
-                the SMS here. Paying straight from Oasis (M-Pesa prompt on your phone) is coming soon.
-              </p>
-            </div>
+            <>
+              <PayToNotice payTo={lease.payTo} />
+              <div className="flex gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <p>
+                  Paid by M-Pesa or bank already? Enter the confirmation code from the SMS here so your landlord can match it.
+                  To pay now in the app, use Pay by card instead.
+                </p>
+              </div>
+            </>
           )}
 
           <div className="grid grid-cols-2 gap-3">
@@ -88,7 +91,7 @@ const RecordPaymentDialog = ({ open, onOpenChange, lease, mode = "tenant", onRec
               <Label htmlFor="p-method">Paid by</Label>
               <NativeSelect id="p-method" value={form.paymentMethod} onChange={set("paymentMethod")}>
                 {Object.entries(PAYMENT_METHODS)
-                  .filter(([k]) => isManager || k !== "cash")
+                  .filter(([k]) => k !== "paystack" && (isManager || k !== "cash"))
                   .map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}

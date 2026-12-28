@@ -25,6 +25,13 @@ const onboardingSchema = new mongoose.Schema(
       default: "not_set",
     },
     payoutReference: { type: String, trim: true },
+    // A change to where tenants pay waits for an admin, because a swapped
+    // Paybill is a common rent scam. Tenants keep seeing the old one until then.
+    payoutChange: {
+      method: { type: String, enum: ["mpesa_paybill", "mpesa_till", "bank", "not_set"] },
+      reference: { type: String, trim: true },
+      requestedAt: { type: Date },
+    },
     about: { type: String, trim: true, maxlength: 600 },
     submittedAt: { type: Date },
     reviewedAt: { type: Date },

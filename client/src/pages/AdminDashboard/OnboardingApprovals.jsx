@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { BadgeCheck, Building, Check, ClipboardCheck, MapPin, UserCheck, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Building, Check, ClipboardCheck, MapPin, UserCheck, X } from "lucide-react";
 
 import API from "@/api";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,7 @@ const Application = ({ u, onChanged }) => {
         {ob.reviewedAt ? ` · Reviewed ${formatDate(ob.reviewedAt)}` : ""}
         {ob.reviewNote ? ` · “${ob.reviewNote}”` : ""}
       </p>
+      {ob.payoutChange?.requestedAt && <PayoutChange u={u} onChanged={onChanged} />}
       {ob.status === "pending" && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (needed if sending back)" className="h-9" aria-label="Review note" />
@@ -100,11 +102,61 @@ const Application = ({ u, onChanged }) => {
   );
 };
 
+// A request to change where tenants pay. Shown side by side with the current details.
+const PayoutChange = ({ u, onChanged }) => {
+  const [busy, setBusy] = useState(false);
+  const ob = u.onboarding;
+  const decide = async (decision) => {
+    setBusy(true);
+    try {
+      const { data } = await API.put(`/admin/onboarding/${u._id}/payout`, { decision });
+      toast.success(decision === "approve" ? "New payment details are live." : "Change rejected. Old details stay.");
+      onChanged(data.data);
+    } catch (err) {
+      toast.error(apiError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3">
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+        <AlertTriangle className="h-4 w-4 text-amber-600" /> Change of payment details requested {formatDate(ob.payoutChange.requestedAt)}
+      </p>
+      <div className="grid gap-2 text-sm sm:grid-cols-2">
+        <p>
+          <span className="block text-xs text-muted-foreground">Now</span>
+          {PAYOUT[ob.payoutMethod]} {ob.payoutReference}
+        </p>
+        <p>
+          <span className="block text-xs text-muted-foreground">Requested</span>
+          <span className="font-semibold">
+            {PAYOUT[ob.payoutChange.method]} {ob.payoutChange.reference}
+          </span>
+        </p>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Confirm by phoning the owner on the number they registered with, and check the Paybill or Till name matches their business.
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => decide("reject")}>
+          Keep old details
+        </Button>
+        <Button size="sm" disabled={busy} onClick={() => decide("approve")}>
+          Approve change
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 const OnboardingApprovals = () => {
-  const [status, setStatus] = useState("pending");
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(params.get("status") || "pending");
   const { data, setData, loading } = useManaged(`/admin/onboarding?status=${status}`);
   const list = data || [];
-  const replace = (u) => setData((xs) => (status === "pending" ? xs.filter((x) => x._id !== u._id) : xs.map((x) => (x._id === u._id ? u : x))));
+  const replace = (u) =>
+    setData((xs) => (["pending", "payout"].includes(status) ? xs.filter((x) => x._id !== u._id) : xs.map((x) => (x._id === u._id ? u : x))));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
@@ -121,6 +173,7 @@ const OnboardingApprovals = () => {
           { value: "pending", label: "Waiting" },
           { value: "approved", label: "Approved" },
           { value: "rejected", label: "Sent back" },
+          { value: "payout", label: "Payment changes" },
           { value: "all", label: "All" },
         ]}
       />

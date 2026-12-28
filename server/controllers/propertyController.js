@@ -4,6 +4,29 @@ const User = require("../models/User");
 const createAuditLog = require("../utils/auditLogger");
 const { canManageProperty } = require("../utils/access");
 
+// "Verified" means an admin approved this landlord or agent (or the account
+// predates onboarding). Computed here so cards can show a badge.
+const ONBOARDING_LAUNCH = new Date("2026-12-28T00:00:00Z");
+const isVerified = (u) => {
+  if (!u || typeof u !== "object") return false;
+  if (u.role === "admin") return true;
+  const st = u.onboarding?.status;
+  return st === "approved" || ((!st || st === "not_started") && u.createdAt && new Date(u.createdAt) < ONBOARDING_LAUNCH);
+};
+const withTrust = (doc) => {
+  const p = doc.toObject ? doc.toObject() : doc;
+  const lister = p.agent?.name ? p.agent : p.user;
+  p.verifiedLister = isVerified(lister) || isVerified(p.landlord);
+  for (const k of ["user", "agent", "landlord"]) {
+    if (p[k] && typeof p[k] === "object") {
+      p[k].verified = isVerified(p[k]);
+      if (p[k].onboarding) p[k].onboarding = { businessName: p[k].onboarding.businessName };
+      delete p[k].createdAt;
+    }
+  }
+  return p;
+};
+
 // Helper to safely escape special characters in search keywords
 const escapeRegex = (text) => {
   return text ? text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&") : "";
@@ -121,6 +144,9 @@ const getProperties = async (req, res) => {
       if (list.length) query.amenities = { $all: list };
     }
 
+    // Listings hidden after a report stay off public search.
+    query.hidden = { $ne: true };
+
     if (available === "true") {
       query.status = { $in: ["available", null] };
     }
@@ -133,7 +159,7 @@ const getProperties = async (req, res) => {
     };
 
     const properties = await Property.find(query)
-      .populate("user", "name username phone profilePicture role")
+      .populate("user", "name username phone profilePicture role onboarding.status onboarding.businessName createdAt")
       // Tenant and money fields are private to the people managing the unit.
       .select("-tenantName -tenantPhone -tenantUser -rentPaid -rentArrears -electricityMeter -wifiStatus -repairNotes")
       .sort(SORTS[sort] || SORTS.newest);
@@ -141,7 +167,7 @@ const getProperties = async (req, res) => {
     res.status(200).json({
       success: true,
       count: properties.length,
-      data: properties,
+      data: properties.map(withTrust),
     });
   } catch (error) {
     console.error("❌ Error fetching properties:", error);
@@ -163,9 +189,9 @@ const getPropertyById = async (req, res) => {
     }
 
     const property = await Property.findById(id)
-      .populate("user", "name username email phone profilePicture role")
-      .populate("agent", "name email phone profilePicture role onboarding.businessName")
-      .populate("landlord", "name profilePicture role onboarding.businessName")
+      .populate("user", "name username email phone profilePicture role onboarding.status onboarding.businessName createdAt")
+      .populate("agent", "name email phone profilePicture role onboarding.status onboarding.businessName createdAt")
+      .populate("landlord", "name profilePicture role onboarding.status onboarding.businessName createdAt")
       .select("-tenantName -tenantPhone -tenantUser -rentPaid -rentArrears -electricityMeter -wifiStatus -repairNotes");
 
     if (!property) {
@@ -174,7 +200,11 @@ const getPropertyById = async (req, res) => {
         .json({ success: false, message: "Property not found" });
     }
 
-    res.status(200).json({ success: true, data: property });
+    if (property.hidden && !canManageProperty(req.user, property)) {
+      return res.status(404).json({ success: false, message: "This listing has been removed." });
+    }
+
+    res.status(200).json({ success: true, data: withTrust(property) });
   } catch (error) {
     console.error("❌ Error fetching property by ID:", error);
     res.status(500).json({ success: false, message: error.message });
@@ -348,6 +378,10 @@ const updateProperty = async (req, res) => {
     if (mapLocation !== undefined) property.mapLocation = mapLocation;
     if (status !== undefined && ["available", "reserved", "occupied", "unavailable"].includes(status)) property.status = status;
     if (req.body.depositMonths !== undefined) property.depositMonths = Number(req.body.depositMonths) || 0;
+    if (req.body.houseRules !== undefined) {
+      const rules = typeof req.body.houseRules === "string" ? req.body.houseRules.split("\n") : req.body.houseRules;
+      property.houseRules = (Array.isArray(rules) ? rules : []).map((r) => String(r).trim()).filter(Boolean).slice(0, 40);
+    }
     if (req.body.serviceCharge !== undefined) property.serviceCharge = Number(req.body.serviceCharge) || 0;
     if (req.body.availableFrom !== undefined) property.availableFrom = req.body.availableFrom ? new Date(req.body.availableFrom) : undefined;
 

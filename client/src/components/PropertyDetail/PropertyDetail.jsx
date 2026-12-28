@@ -12,6 +12,7 @@ import AgentContactCard from "./AgentContactCard";
 import InquiryForm from "./InquiryForm";
 import OwnerActions from "./OwnerActions";
 import BookViewingCard from "./BookViewingCard";
+import TrustPanel from "./TrustPanel";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -225,6 +226,7 @@ const PropertyDetail = () => {
         <aside className="space-y-6 lg:sticky lg:top-24 self-start">
           <BookViewingCard property={property} />
           <AgentContactCard agent={property.agent?.name ? property.agent : property.user} />
+          <TrustPanel property={property} />
 
           <div className="space-y-4">
             <InquiryForm

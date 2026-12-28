@@ -1,4 +1,5 @@
 import React from "react";
+import { lazy, Suspense } from "react";
 import PropTypes from "prop-types";
 import {
   Home,
@@ -17,6 +18,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+const MapView = lazy(() => import("@/components/maps/MapView"));
 
 const PropertyInfo = ({ property = {} }) => {
   const {
@@ -239,17 +242,19 @@ const PropertyInfo = ({ property = {} }) => {
             <MapPin className="w-5 h-5 text-primary" />
             <span>Location & Neighborhood</span>
           </h2>
-          <div className="bg-muted/40 border border-border rounded-2xl p-6 text-center space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-              <MapPin className="w-5 h-5" />
-            </div>
+          <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
+            <MapView properties={[property]} single className="h-64 sm:h-80" />
+          </Suspense>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-foreground">
                 {estate ? `${estate}, ` : ""}
-                {county ? `${county} County` : "Location Unspecified"}
+                {county ? `${county} County` : "Location not set"}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Interactive map preview placeholder
+                {property.geo?.approximate !== false
+                  ? "The circle shows the area. The exact address is shared when your viewing is confirmed."
+                  : "Pin set by the landlord or agent."}
               </p>
             </div>
             {mapLocation && (
