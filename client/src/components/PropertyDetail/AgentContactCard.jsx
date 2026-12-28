@@ -1,7 +1,7 @@
-import React from "react";
 import PropTypes from "prop-types";
-import { User, Phone, Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { User, Phone, Mail, MessageCircle } from "lucide-react";
 
+import VerificationBadge from "@/components/property/VerificationBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -49,11 +49,6 @@ const AgentContactCard = ({ agent }) => {
                 {initials}
               </AvatarFallback>
             </Avatar>
-            {/* Availability Indicator */}
-            <span
-              className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-background rounded-full"
-              title="Available"
-            />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -62,9 +57,7 @@ const AgentContactCard = ({ agent }) => {
                 {agentName}
               </h3>
               {agent.verified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300" title="Checked and approved by Oasis">
-                  <ShieldCheck className="h-3 w-3" /> Verified
-                </span>
+                <VerificationBadge title="Checked and approved by Oasis" />
               ) : (
                 <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300" title="Oasis hasn't checked this lister yet">
                   Not verified
@@ -94,11 +87,11 @@ const AgentContactCard = ({ agent }) => {
           {agent.phone && (
             <Button
               asChild
-              className="w-full gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold h-10 shadow-xs transition-all"
+              className="h-10 w-full gap-2 rounded-xl font-semibold active:scale-[0.98]"
             >
               <a href={`tel:${agent.phone}`}>
                 <Phone className="w-4 h-4" />
-                <span>Call Agent</span>
+                <span>Call {agent.role === "landlord" ? "landlord" : "agent"}</span>
               </a>
             </Button>
           )}
@@ -107,10 +100,10 @@ const AgentContactCard = ({ agent }) => {
             <Button
               asChild
               variant="outline"
-              className="w-full gap-2 rounded-xl bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20 hover:bg-emerald-500/20 active:scale-[0.98] font-semibold h-10 shadow-xs transition-all"
+              className="h-10 w-full gap-2 rounded-xl font-semibold active:scale-[0.98]"
             >
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
-                <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <MessageCircle className="h-4 w-4 text-primary" />
                 <span>Chat on WhatsApp</span>
               </a>
             </Button>

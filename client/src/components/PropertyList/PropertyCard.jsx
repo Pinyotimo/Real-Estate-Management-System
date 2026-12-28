@@ -2,22 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { Bath, BadgeCheck, BedDouble, ChevronLeft, ChevronRight, Heart, MapPin, Ruler } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, MapPin } from "lucide-react";
 
+import PropertyStatusBadge from "@/components/property/PropertyStatusBadge";
+import PropertySpecifications from "@/components/property/PropertySpecifications";
+import PropertyPrice from "@/components/property/PropertyPrice";
+import VerificationBadge from "@/components/property/VerificationBadge";
 import PropertyArt from "@/components/property/PropertyArt";
 import { useFavourites } from "@/context/FavouritesContext";
 import { formatKES } from "@/lib/format";
-import { bedroomLabel, isForSale, moveInCost, statusOf } from "@/components/property/status";
+import { bedroomLabel, isForSale, moveInCost } from "@/components/property/status";
 import { cn } from "@/lib/utils";
-
-/* One spec in the "4 beds · 2 baths · 120 m²" line under the price. */
-const Spec = ({ icon: Icon, children, label }) => (
-  <span className="inline-flex items-center gap-1" title={label}>
-    <Icon className="h-3.5 w-3.5 text-muted-foreground/80" aria-hidden="true" />
-    <span className="font-semibold text-foreground">{children}</span>
-  </span>
-);
-Spec.propTypes = { icon: PropTypes.elementType.isRequired, children: PropTypes.node, label: PropTypes.string };
 
 const MAX_DOTS = 5;
 
@@ -30,15 +25,12 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
     _id,
     id,
     title = "Untitled property",
-    price = 0,
     images = [],
     estate,
     county,
     location,
     houseType,
     bedrooms,
-    bathrooms,
-    squareMeters,
     depositMonths,
   } = property || {};
 
@@ -48,7 +40,6 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
   const current = photos[photo];
   const showPhoto = current && !failed[photo];
   const locationText = [estate, county].filter(Boolean).join(", ") || location || "Location not set";
-  const status = statusOf(property);
   const sale = isForSale(property);
   const beds = bedroomLabel(bedrooms, houseType);
   const moveIn = moveInCost(property);
@@ -93,10 +84,7 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
             <PropertyArt seed={String(propertyId)} houseType={houseType} className="h-full w-full" />
           )}
 
-          <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm dark:bg-slate-900/85 dark:text-slate-100">
-            <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
-            {sale ? "For sale" : status.label}
-          </span>
+          <PropertyStatusBadge property={property} overlay className="absolute left-3 top-3 z-10" />
 
           {photos.length > 1 && (
             <>
@@ -134,33 +122,11 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
         {/* Details */}
         <div className={cn("flex flex-1 flex-col", compact ? "px-1.5 pt-3 pb-1.5" : "px-2.5 pt-4 pb-3")}>
           <div className="flex items-start justify-between gap-2">
-            <p className="flex items-baseline gap-1 leading-none">
-              <span className={cn("font-extrabold tracking-tight text-foreground", compact ? "text-base" : "text-xl")}>
-                {formatKES(price)}
-              </span>
-              {!sale && <span className="text-sm font-medium text-muted-foreground">/month</span>}
-            </p>
-            {property.verifiedLister && (
-              <span
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-                title="Lister checked by Oasis"
-              >
-                <BadgeCheck className="h-3.5 w-3.5" /> Verified
-              </span>
-            )}
+            <PropertyPrice property={property} size={compact ? "sm" : "md"} />
+            {property.verifiedLister && <VerificationBadge />}
           </div>
 
-          {(beds || bathrooms > 0 || squareMeters > 0) && (
-            <p className={cn("flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted-foreground", compact ? "mt-2 text-xs" : "mt-3.5 text-sm")}>
-              {beds && <Spec icon={BedDouble} label="Bedrooms">{beds}</Spec>}
-              {bathrooms > 0 && (
-                <Spec icon={Bath} label="Bathrooms">
-                  {bathrooms} bath{bathrooms === 1 ? "" : "s"}
-                </Spec>
-              )}
-              {squareMeters > 0 && <Spec icon={Ruler} label="Floor area">{squareMeters} m²</Spec>}
-            </p>
-          )}
+          <PropertySpecifications property={property} className={compact ? "mt-2 text-xs" : "mt-3.5 text-sm"} />
 
           <h3 className={cn("line-clamp-2 font-semibold leading-snug text-foreground transition-colors group-hover:text-primary", compact ? "mt-2 text-sm" : "mt-3.5 text-base")}>
             {title}
@@ -191,7 +157,7 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
         aria-pressed={saved}
         aria-label={saved ? `Remove ${title} from saved homes` : `Save ${title}`}
         title={saved ? "Saved" : "Save home"}
-        className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition-transform hover:scale-105 dark:bg-slate-900/85 dark:text-slate-100"
+        className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-[#0b1015]/85 dark:text-slate-100"
       >
         <Heart className={cn("h-4 w-4 transition-colors", saved ? "fill-rose-500 text-rose-500" : "")} />
       </motion.button>

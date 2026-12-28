@@ -1,20 +1,16 @@
 import PropTypes from "prop-types";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { Card } from "@/components/ui/card";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatKES } from "@/lib/format";
 
 /* Colours come from the theme, so charts follow light, dark, Oasis and Graphite. */
 export const CHART = {
@@ -65,80 +61,6 @@ export const ChartCard = ({ title, subtitle, children, className = "", legend })
   </Card>
 );
 ChartCard.propTypes = { title: PropTypes.string, subtitle: PropTypes.string, children: PropTypes.node, className: PropTypes.string, legend: PropTypes.array };
-
-/** Rent collected against rent expected, last six months. */
-export const CollectionChart = ({ data }) => (
-  <ChartCard
-    title="Rent collected"
-    subtitle="Confirmed rent payments against rent due, last 6 months"
-    legend={[
-      { label: "Collected", color: CHART.primary },
-      { label: "Expected", color: CHART.muted },
-    ]}
-  >
-    <div className="h-56 w-full">
-      <ResponsiveContainer>
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id="oasisCollected" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CHART.primary} stopOpacity={0.45} />
-              <stop offset="100%" stopColor={CHART.primary} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
-          <XAxis dataKey="period" tickFormatter={(p) => formatPeriod(p, true)} tickLine={false} axisLine={false} fontSize={11} stroke={CHART.muted} />
-          <YAxis tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11} stroke={CHART.muted} width={48} />
-          <Tooltip content={<TooltipBox labelFormat={(p) => formatPeriod(p)} />} cursor={{ stroke: CHART.grid }} />
-          <Area type="monotone" dataKey="expected" name="Expected" stroke={CHART.muted} strokeDasharray="5 4" fill="none" strokeWidth={1.5} />
-          <Area type="monotone" dataKey="collected" name="Collected" stroke={CHART.primary} fill="url(#oasisCollected)" strokeWidth={2.5} activeDot={{ r: 5 }} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  </ChartCard>
-);
-CollectionChart.propTypes = { data: PropTypes.array.isRequired };
-
-const OCC_COLOUR = { occupied: CHART.primary, available: "var(--chart-neutral)", reserved: CHART.warn, unavailable: "var(--chart-neutral-strong)" };
-const OCC_LABEL = { occupied: "Occupied", available: "Vacant", reserved: "Reserved", unavailable: "Off market" };
-
-/** Donut of units by status, with the occupancy rate in the middle. */
-export const OccupancyDonut = ({ data }) => {
-  const total = data.reduce((a, d) => a + d.count, 0);
-  const occupied = data.find((d) => d.status === "occupied")?.count || 0;
-  const rows = data.filter((d) => d.count > 0).map((d) => ({ ...d, name: OCC_LABEL[d.status], fill: OCC_COLOUR[d.status] }));
-  return (
-    <ChartCard title="Occupancy" subtitle={`${total} unit${total === 1 ? "" : "s"} you manage`}>
-      <div className="flex items-center gap-4">
-        <div className="relative h-40 w-40 shrink-0">
-          <ResponsiveContainer>
-            <PieChart>
-              <Pie data={rows} dataKey="count" nameKey="name" innerRadius="68%" outerRadius="100%" paddingAngle={rows.length > 1 ? 3 : 0} stroke="none" cornerRadius={6}>
-                {rows.map((r) => (
-                  <Cell key={r.status} fill={r.fill} />
-                ))}
-              </Pie>
-              <Tooltip content={<TooltipBox money={false} />} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-foreground">{total ? Math.round((occupied / total) * 100) : 0}%</span>
-            <span className="text-[11px] text-muted-foreground">occupied</span>
-          </div>
-        </div>
-        <ul className="grid gap-2 text-sm">
-          {data.map((d) => (
-            <li key={d.status} className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: OCC_COLOUR[d.status] }} />
-              <span className="text-muted-foreground">{OCC_LABEL[d.status]}</span>
-              <span className="ml-auto font-semibold tabular-nums">{d.count}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </ChartCard>
-  );
-};
-OccupancyDonut.propTypes = { data: PropTypes.array.isRequired };
 
 /** Horizontal bars of who owes the most. */
 export const ArrearsBars = ({ data }) => (
