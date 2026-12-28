@@ -1,7 +1,7 @@
 // Shared labels and colours for listing availability.
 export const LISTING_STATUS = {
-  available: { label: "Available", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" },
-  vacant: { label: "Available", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" },
+  available: { label: "Available", dot: "bg-[#20C997]", text: "text-emerald-700 dark:text-[#20C997]" },
+  vacant: { label: "Available", dot: "bg-[#20C997]", text: "text-emerald-700 dark:text-[#20C997]" },
   reserved: { label: "Reserved", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-300" },
   occupied: { label: "Let", dot: "bg-slate-400", text: "text-slate-600 dark:text-slate-300" },
   unavailable: { label: "Off market", dot: "bg-slate-400", text: "text-slate-600 dark:text-slate-300" },

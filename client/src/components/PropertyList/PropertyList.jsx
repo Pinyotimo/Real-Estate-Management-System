@@ -413,8 +413,8 @@ const PropertyList = () => {
       {mapView && !loading && properties.length > 0 ? null : loading ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i} className="gap-3 overflow-hidden rounded-2xl p-0">
-              <Skeleton className="aspect-[4/3] w-full rounded-none" />
+            <Card key={i} className="gap-3 overflow-hidden rounded-[20px] p-0">
+              <Skeleton className="aspect-video w-full rounded-none" />
               <div className="space-y-2 p-4">
                 <Skeleton className="h-5 w-1/3" />
                 <Skeleton className="h-4 w-3/4" />
@@ -441,6 +441,7 @@ const PropertyList = () => {
           <motion.div layout className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property, idx) => (
               <motion.div
+                className="h-full"
                 key={property._id || idx}
                 layout
                 initial={{ opacity: 0, y: 12 }}
