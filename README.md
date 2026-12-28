@@ -153,7 +153,9 @@ return to `/tenant-dashboard` don't show Vercel's 404 page.
    `https://<your-api>/api/rent/paystack/webhook`.
 3. **Demo data**: seeding a hosted database deletes what's in it, so it asks for `--yes`:
    `cd server && MONGO_URI="<your Atlas URI>" npm run seed -- --yes` (run it from your computer,
-   or from Render's Shell).
+   or from Render's Shell). Or, on Render, set `SEED_DEMO=true` and redeploy: the API loads the
+   demo data once on start-up, using its own connection, and records a marker in the `oasis_meta`
+   collection so it won't seed again on later restarts. Turn `SEED_DEMO` off afterwards.
 
 ## Environment variables (`server/.env`)
 
@@ -164,6 +166,7 @@ return to `/tenant-dashboard` don't show Vercel's 404 page.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Photo and video uploads |
 | `PORT` | API port, default 5000 |
 | `DEMO_MODE` | `true` turns on one-tap demo sign-in. Local and test only |
+| `SEED_DEMO` | `true` loads the demo data once on start-up (deletes existing data first). Test sites only; turn off after |
 | `PAYSTACK_SECRET_KEY` | Paystack **test** secret key (`sk_test_…`). Empty = simulation |
 | `CLIENT_URL` | Web app address Paystack returns tenants to, e.g. `https://your-app.vercel.app` |
 
