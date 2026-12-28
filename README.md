@@ -142,10 +142,15 @@ Run `npm run seed` again before each run.
 
 ## Deploying (Vercel web app + Render API)
 
+`client/vercel.json` sends every page address to the app, so links like `/login` or Paystack's
+return to `/tenant-dashboard` don't show Vercel's 404 page.
+
 1. **Vercel** (Project > Settings > Environment Variables): `VITE_API_URL` = the API's plain address,
    e.g. `https://your-api.onrender.com` (no `/api`, no Markdown brackets). Redeploy after changing it.
-2. **Render** (service > Environment): `MONGO_URI`, `JWT_SECRET`, and for a demo or test site only
-   `DEMO_MODE=true`. Make sure the service deploys the latest `main`.
+2. **Render** (service > Environment): `MONGO_URI`, `JWT_SECRET`, `PAYSTACK_SECRET_KEY` (test key),
+   `CLIENT_URL` (the Vercel address), and for a demo or test site only `DEMO_MODE=true`.
+   Make sure the service deploys the latest `main`. In Paystack, set the test webhook URL to
+   `https://<your-api>/api/rent/paystack/webhook`.
 3. **Demo data**: seeding a hosted database deletes what's in it, so it asks for `--yes`:
    `cd server && MONGO_URI="<your Atlas URI>" npm run seed -- --yes` (run it from your computer,
    or from Render's Shell).
