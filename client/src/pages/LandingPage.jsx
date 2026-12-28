@@ -217,7 +217,7 @@ const FEATURES = [
   { icon: BellRing, title: "Notifications", body: "Viewings, payments and repairs, as they happen." },
   { icon: FileSpreadsheet, title: "CSV exports", body: "Statements, rent rolls, payments and repairs." },
   { icon: ShieldCheck, title: "Audit trail", body: "Who changed what, and when, for money and approvals." },
-  { icon: Sparkles, title: "Themes", body: "Oasis, Savanna and classic, in light or dark." },
+  { icon: Sparkles, title: "Themes", body: "Oasis or Graphite, in light or dark." },
 ];
 
 const LandingPage = () => {

@@ -16,7 +16,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { formatKES, formatPeriod } from "@/lib/format";
 
-/* Colours come from the theme, so charts follow light, dark, Oasis and Savanna. */
+/* Colours come from the theme, so charts follow light, dark, Oasis and Graphite. */
 export const CHART = {
   primary: "var(--primary)",
   good: "oklch(0.66 0.14 160)",

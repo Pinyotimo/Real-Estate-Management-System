@@ -81,8 +81,8 @@ for this. Keep Daraja keys in `server/.env`, never in the repo.
 Navigation is a top bar on laptops and a bottom tab bar on phones (no sidebar). The landing page at
 `/landing` has animated graphics and respects the system "reduce motion" setting.
 
-A theme picker in the top bar: **Oasis** (teal and sand, default), Savanna (gold), Daylight (blue)
-and Graphite (neutral), each with light, dark and system modes. UI is built with
+A theme picker in the top bar: **Oasis** (teal and sand, default) and
+Graphite (neutral), each with light, dark and system modes. UI is built with
 shadcn/ui components, lucide-react icons and Tailwind CSS v4, and is laid out for phones first.
 
 ## Run it locally
