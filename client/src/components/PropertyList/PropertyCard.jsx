@@ -68,10 +68,10 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
     <motion.article
       whileHover={{ y: -4 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[border-color,box-shadow] duration-300 hover:border-primary/60 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)] dark:border-[#2A3944] dark:bg-[#151E27] dark:hover:border-[#55C9B8]/70"
+      className="group relative flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[border-color,box-shadow] duration-300 hover:border-primary/60 hover:shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]"
     >
       {/* Photo */}
-      <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted dark:bg-[#202D36]">
+      <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted">
         <Link to={`/properties/${propertyId}`} aria-label={`View ${title}`} className={cn("block h-full w-full", focusRing, "focus-visible:ring-inset")}>
           {showPhoto ? (
             <img
@@ -131,18 +131,18 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
       {/* Details */}
       <div className={cn("flex flex-1 flex-col", compact ? "gap-2 p-3.5" : "gap-3 p-5")}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <PropertyPrice property={property} size={compact ? "md" : "lg"} className="[&>span:first-child]:font-extrabold [&>span:first-child]:dark:text-[#F4F7FA] [&>span:last-child]:dark:text-[#AAB5C0]" />
-          {property.verifiedLister && <VerificationBadge className="dark:bg-[#55C9B8]/15 dark:text-[#55C9B8]" />}
+          <PropertyPrice property={property} size={compact ? "md" : "lg"} className="[&>span:first-child]:font-extrabold" />
+          {property.verifiedLister && <VerificationBadge />}
         </div>
 
         <div className="min-w-0">
-          <h3 className={cn("line-clamp-2 font-semibold leading-snug text-foreground dark:text-[#F4F7FA]", compact ? "text-sm" : "text-base")}>
-            <Link to={`/properties/${propertyId}`} className={cn("rounded-sm transition-colors hover:text-primary dark:hover:text-[#55C9B8]", focusRing)}>
+          <h3 className={cn("line-clamp-2 font-semibold leading-snug text-foreground", compact ? "text-sm" : "text-base")}>
+            <Link to={`/properties/${propertyId}`} className={cn("rounded-sm transition-colors hover:text-primary", focusRing)}>
               {title}
             </Link>
           </h3>
-          <p className={cn("mt-1 flex items-center gap-1.5 text-muted-foreground dark:text-[#AAB5C0]", compact ? "text-xs" : "text-sm")}>
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary dark:text-[#55C9B8]" aria-hidden="true" />
+          <p className={cn("mt-1 flex items-center gap-1.5 text-muted-foreground", compact ? "text-xs" : "text-sm")}>
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
             <span className="truncate">
               {houseType && houseType !== beds ? `${houseType} · ` : ""}
               {locationText}
@@ -152,16 +152,16 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
 
         <PropertySpecifications
           property={property}
-          className={cn("gap-x-4 dark:text-[#AAB5C0] [&_span.font-semibold]:dark:text-[#F4F7FA]", compact ? "text-xs" : "text-sm")}
+          className={cn("gap-x-4", compact ? "text-xs" : "text-sm")}
         />
 
         {!compact && !sale && moveIn > 0 && (
-          <div className="mt-auto rounded-2xl bg-muted/70 p-3.5 dark:bg-[#202D36]">
+          <div className="mt-auto rounded-2xl bg-muted/70 p-3.5">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-xs font-medium text-muted-foreground dark:text-[#AAB5C0]">Move-in cost</span>
-              <span className="text-base font-bold tabular-nums text-foreground dark:text-[#F4F7FA]">{formatKES(moveIn)}</span>
+              <span className="text-xs font-medium text-muted-foreground">Move-in cost</span>
+              <span className="text-base font-bold tabular-nums text-foreground">{formatKES(moveIn)}</span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground dark:text-[#AAB5C0]">
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               First month
               {deposit > 0 ? ` + ${deposit} month${deposit === 1 ? "" : "s"} deposit` : ", no deposit"}
               {serviceCharge > 0 ? ` + ${formatKES(serviceCharge)} service charge` : ""}
@@ -173,7 +173,7 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
           <Link
             to={`/properties/${propertyId}`}
             className={cn(
-              "inline-flex items-center gap-1 self-start rounded-sm text-sm font-semibold text-primary transition-colors hover:underline dark:text-[#55C9B8]",
+              "inline-flex items-center gap-1 self-start rounded-sm text-sm font-semibold text-primary transition-colors hover:underline",
               sale || moveIn <= 0 ? "mt-auto" : "",
               focusRing
             )}

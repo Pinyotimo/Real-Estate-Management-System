@@ -9,7 +9,7 @@ const PropertyStatusBadge = ({ property, overlay = false, className }) => {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-        overlay ? "bg-white/95 text-slate-800 shadow-sm dark:bg-[#0b1015]/85 dark:text-slate-100" : cn("bg-muted", status.text),
+        overlay ? "bg-white/95 text-slate-800 shadow-sm dark:bg-background/85 dark:text-slate-100" : cn("bg-muted", status.text),
         className
       )}
     >
