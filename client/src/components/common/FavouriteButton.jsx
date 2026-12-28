@@ -20,7 +20,7 @@ const FavouriteButton = ({ property, className = "" }) => {
       className={`p-2 rounded-xl transition-all duration-200 cursor-pointer backdrop-blur-md shadow-xs border ${
         active
           ? "bg-rose-500 text-white border-rose-500 hover:bg-rose-600 shadow-rose-500/20"
-          : "bg-white/80 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-slate-800 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-900"
+          : "bg-card/80 text-muted-foreground border-border hover:text-rose-500 dark:hover:text-rose-400 hover:bg-card"
       } ${className}`}
       title={active ? "Remove from favourites" : "Add to favourites"}
       aria-label={active ? "Remove from favourites" : "Add to favourites"}

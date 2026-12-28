@@ -30,6 +30,7 @@ import {
 import API from "@/api";
 import { useAuth } from "@/context/AuthContext";
 import { useFavourites } from "@/context/FavouritesContext";
+import PropertyArt from "@/components/property/PropertyArt";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -294,7 +295,11 @@ const TenantDashboard = () => {
               <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
                 <Card className="gap-0 overflow-hidden rounded-2xl p-0">
                   <div className="relative flex aspect-[16/7] items-center justify-center bg-gradient-to-br from-primary/15 to-[color-mix(in_oklch,var(--oasis-sand,var(--accent)),transparent_30%)]">
-                    <Home className="h-10 w-10 text-primary/40" />
+                    <PropertyArt
+                      seed={String(lease.property?._id || "home")}
+                      houseType={lease.property?.houseType}
+                      className="absolute inset-0 h-full w-full"
+                    />
                     {lease.property?.images?.[0] && (
                       <img
                         src={lease.property.images[0]}

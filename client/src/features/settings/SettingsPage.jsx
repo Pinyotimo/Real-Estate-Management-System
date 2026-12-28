@@ -150,14 +150,14 @@ const SettingsPage = () => {
   return (
     <div className="dashboard-shell space-y-6">
       <div className="flex items-center gap-3">
-        <Sliders className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
+        <Sliders className="w-7 h-7 text-primary" />
         <h1 className="dashboard-title">Settings</h1>
       </div>
 
       {/* SECTION 1: Password Change (Available to all authenticated users) */}
       <div className="page-card">
         <div className="flex items-center gap-2 mb-4">
-          <KeyRound className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <KeyRound className="w-5 h-5 text-primary" />
           <h2 className="dashboard-section-title mb-0">Change Password</h2>
         </div>
 
@@ -208,7 +208,7 @@ const SettingsPage = () => {
               <button
                 type="button"
                 onClick={() => togglePasswordVisibility("current")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-muted-foreground cursor-pointer"
                 aria-label={showPasswords.current ? "Hide password" : "Show password"}
                 tabIndex={-1}
               >
@@ -241,7 +241,7 @@ const SettingsPage = () => {
               <button
                 type="button"
                 onClick={() => togglePasswordVisibility("new")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-muted-foreground cursor-pointer"
                 aria-label={showPasswords.new ? "Hide password" : "Show password"}
                 tabIndex={-1}
               >
@@ -277,7 +277,7 @@ const SettingsPage = () => {
               <button
                 type="button"
                 onClick={() => togglePasswordVisibility("confirm")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-muted-foreground cursor-pointer"
                 aria-label={showPasswords.confirm ? "Hide password" : "Show password"}
                 tabIndex={-1}
               >
@@ -315,7 +315,7 @@ const SettingsPage = () => {
       {isAdmin && (
         <div className="page-card">
           <div className="flex items-center gap-2 mb-1">
-            <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <Shield className="w-5 h-5 text-primary" />
             <h2 className="dashboard-section-title mb-0">System Configuration</h2>
           </div>
           <p className="dashboard-subtitle mb-4">
@@ -349,8 +349,8 @@ const SettingsPage = () => {
           )}
 
           {loadingConfig ? (
-            <div className="flex items-center justify-center py-8 text-slate-500 text-xs gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <div className="flex items-center justify-center py-8 text-muted-foreground text-xs gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-primary" />
               <span>Loading system configuration…</span>
             </div>
           ) : (
@@ -360,7 +360,7 @@ const SettingsPage = () => {
                   type="checkbox"
                   checked={systemConfig.allowRegistration}
                   onChange={() => handleConfigToggle("allowRegistration")}
-                  className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                  className="w-4 h-4 accent-primary cursor-pointer"
                   disabled={savingConfig}
                 />
                 <span className="text-sm font-medium">Allow new user registration</span>
@@ -371,7 +371,7 @@ const SettingsPage = () => {
                   type="checkbox"
                   checked={systemConfig.autoApproveListing}
                   onChange={() => handleConfigToggle("autoApproveListing")}
-                  className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                  className="w-4 h-4 accent-primary cursor-pointer"
                   disabled={savingConfig}
                 />
                 <span className="text-sm font-medium">
@@ -384,7 +384,7 @@ const SettingsPage = () => {
                   type="checkbox"
                   checked={systemConfig.maintenanceMode}
                   onChange={() => handleConfigToggle("maintenanceMode")}
-                  className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                  className="w-4 h-4 accent-primary cursor-pointer"
                   disabled={savingConfig}
                 />
                 <span className="text-sm font-medium text-amber-600 dark:text-amber-400">

@@ -142,13 +142,13 @@ const OccupancyTab = ({
           </div>
         </Card>
 
-        <Card padding="normal" hover={false} className="border-l-4 border-purple-500">
+        <Card padding="normal" hover={false} className="border-l-4 border-l-primary">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Occupancy Rate</p>
-              <p className="text-2xl font-bold text-purple-600 mt-1">{occupancyRate}%</p>
+              <p className="text-2xl font-bold text-primary mt-1">{occupancyRate}%</p>
             </div>
-            <div className="p-3 rounded-lg bg-purple-50 text-purple-600">
+            <div className="p-3 rounded-lg bg-primary/10 text-primary">
               <Users size={24} />
             </div>
           </div>

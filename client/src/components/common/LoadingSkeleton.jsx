@@ -82,7 +82,7 @@ const LoadingSkeleton = ({
     switch (variant) {
       case 'card':
         return (
-          <div className={cn('bg-gray-200 rounded-lg', variantStyle.className, className)}>
+          <div className={cn('bg-muted rounded-lg', variantStyle.className, className)}>
             <div className="flex flex-col h-full p-4 gap-3">
               <div className="skeleton skeleton--text w-3/4 h-4" />
               <div className="skeleton skeleton--text w-1/2 h-3" />
@@ -94,7 +94,7 @@ const LoadingSkeleton = ({
       case 'avatar':
         return (
           <div className="flex items-center gap-4">
-            <div className={cn('bg-gray-200 rounded-full', variantStyle.className, className)} />
+            <div className={cn('bg-muted rounded-full', variantStyle.className, className)} />
             <div className="flex-1 space-y-2">
               <div className="skeleton skeleton--text w-3/4 h-4" />
               <div className="skeleton skeleton--text w-1/2 h-3" />
@@ -110,7 +110,7 @@ const LoadingSkeleton = ({
                 <div
                   key={i}
                   className={cn(
-                    'bg-gray-200 rounded',
+                    'bg-muted rounded',
                     variantStyle.className,
                     className,
                     i === 0 ? 'w-1/3' : 'w-1/6'
@@ -124,7 +124,7 @@ const LoadingSkeleton = ({
                   <div
                     key={colIndex}
                     className={cn(
-                      'bg-gray-200 rounded',
+                      'bg-muted rounded',
                       variantStyle.className,
                       className,
                       colIndex === 0 ? 'w-1/3' : 'w-1/6',
@@ -143,7 +143,7 @@ const LoadingSkeleton = ({
             {Array.from({ length: rows }).map((_, i) => (
               <div key={i} className="space-y-2">
                 <div className="skeleton skeleton--text w-24 h-3" />
-                <div className={cn('bg-gray-200 rounded-lg', variantStyle.className, className)} />
+                <div className={cn('bg-muted rounded-lg', variantStyle.className, className)} />
               </div>
             ))}
           </div>
@@ -153,7 +153,7 @@ const LoadingSkeleton = ({
         return (
           <div className="flex gap-3">
             {Array.from({ length: columns }).map((_, i) => (
-              <div key={i} className={cn('bg-gray-200 rounded-lg', variantStyle.className, className)} />
+              <div key={i} className={cn('bg-muted rounded-lg', variantStyle.className, className)} />
             ))}
           </div>
         );
@@ -162,7 +162,7 @@ const LoadingSkeleton = ({
         return (
           <div className="flex gap-2">
             {Array.from({ length: columns }).map((_, i) => (
-              <div key={i} className={cn('bg-gray-200 rounded-full', variantStyle.className, className)} />
+              <div key={i} className={cn('bg-muted rounded-full', variantStyle.className, className)} />
             ))}
           </div>
         );
@@ -170,7 +170,7 @@ const LoadingSkeleton = ({
       case 'heading':
         return (
           <div className={variantStyle.wrapper}>
-            <div className={cn('bg-gray-200 rounded', variantStyle.className, className, getRandomWidth())} />
+            <div className={cn('bg-muted rounded', variantStyle.className, className, getRandomWidth())} />
             <div className="skeleton skeleton--text w-2/3 h-4" />
           </div>
         );
@@ -183,7 +183,7 @@ const LoadingSkeleton = ({
               <div
                 key={i}
                 className={cn(
-                  'bg-gray-200 rounded',
+                  'bg-muted rounded',
                   variantStyle.className,
                   className,
                   i === rows - 1 ? 'w-2/3' : getRandomWidth()

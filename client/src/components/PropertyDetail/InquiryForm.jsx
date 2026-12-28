@@ -53,7 +53,7 @@ const InquiryForm = ({
   return (
     <Card className="relative overflow-hidden border-border bg-card shadow-xs transition-all">
       {/* Top Accent Gradient Line */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-indigo-600 to-violet-600" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-primary/70 to-[var(--oasis-sand,var(--accent))]" />
 
       <CardContent className="p-4 sm:p-5 space-y-4">
         {/* Header Info */}
