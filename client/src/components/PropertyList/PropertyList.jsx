@@ -411,8 +411,8 @@ const PropertyList = () => {
 
       {/* Results */}
       {mapView && !loading && properties.length > 0 ? null : loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <Card key={i} className="gap-3 overflow-hidden rounded-2xl p-0">
               <Skeleton className="aspect-[4/3] w-full rounded-none" />
               <div className="space-y-2 p-4">
@@ -438,7 +438,7 @@ const PropertyList = () => {
         </Card>
       ) : (
         <AnimatePresence mode="popLayout">
-          <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <motion.div layout className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property, idx) => (
               <motion.div
                 key={property._id || idx}
