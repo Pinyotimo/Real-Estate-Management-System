@@ -18,7 +18,16 @@ import { PAYMENT_TYPES } from "./rentUi";
  * no card details are collected. Swap the simulated step for Paystack's inline
  * popup once live keys are set up.
  */
-const PaystackCheckout = ({ open, onOpenChange, lease, onPaid }) => {
+const isPaystackCheckout = (url) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && (u.hostname === "checkout.paystack.com" || u.hostname.endsWith(".paystack.com"));
+  } catch {
+    return false;
+  }
+};
+
+const PaystackCheckout = ({ open, onOpenChange, lease, onPaid, mode = "simulation" }) => {
   const ledger = lease?.ledger;
   const [stage, setStage] = useState("form"); // form | checkout | done | failed
   const [amount, setAmount] = useState("");
@@ -43,13 +52,20 @@ const PaystackCheckout = ({ open, onOpenChange, lease, onPaid }) => {
     setBusy(true);
     try {
       const { data } = await API.post("/rent/paystack/initialize", { assignmentId: lease._id, amount: Number(amount), paymentType });
+      if (data.data.mode === "test") {
+        if (!isPaystackCheckout(data.data.authorizationUrl)) throw new Error("Paystack didn't return a checkout page.");
+        sessionStorage.setItem("oasis-paystack-ref", data.data.reference);
+        window.location.assign(data.data.authorizationUrl);
+        return;
+      }
       setIntent(data.data);
       setStage("checkout");
     } catch (err) {
-      toast.error(apiError(err));
-    } finally {
+      toast.error(err.response ? apiError(err) : err.message);
       setBusy(false);
+      return;
     }
+    setBusy(false);
   };
 
   const finish = async (outcome) => {
@@ -80,7 +96,9 @@ const PaystackCheckout = ({ open, onOpenChange, lease, onPaid }) => {
             </span>
           </DialogTitle>
           <DialogDescription>
-            This is a Paystack simulation for testing. No card is charged and no money moves.
+            {mode === "test"
+              ? "You'll go to Paystack's test checkout. Use a Paystack test card or test M-Pesa number. No real money moves."
+              : "This is a Paystack simulation for testing. No card is charged and no money moves."}
           </DialogDescription>
         </DialogHeader>
 
@@ -105,7 +123,7 @@ const PaystackCheckout = ({ open, onOpenChange, lease, onPaid }) => {
               </div>
             </div>
             <Button type="submit" disabled={busy} className="gap-2">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />} Continue to checkout
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />} {mode === "test" ? "Continue to Paystack" : "Continue to checkout"}
             </Button>
           </form>
         )}
@@ -168,6 +186,7 @@ PaystackCheckout.propTypes = {
   onOpenChange: PropTypes.func.isRequired,
   lease: PropTypes.object,
   onPaid: PropTypes.func,
+  mode: PropTypes.oneOf(["simulation", "test"]),
 };
 
 export default PaystackCheckout;

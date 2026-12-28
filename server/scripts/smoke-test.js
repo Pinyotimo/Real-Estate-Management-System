@@ -67,13 +67,15 @@ const ok=(c,m)=>{console.log((c?'PASS':'FAIL')+' '+m); if(!c) process.exitCode=1
  const leaseA=(await j('GET','/rent/my',TA)).d.data[0];
  ok(!!leaseA&&'payTo' in leaseA,'tenant lease includes checked pay-to details');
  const init=await j('POST','/rent/paystack/initialize',TA,{assignmentId:leaseA._id,amount:1000,paymentType:'rent'});
- ok(init.s===201&&init.d.data.reference.startsWith('PSK_TEST_')&&init.d.data.mode==='simulation','paystack test checkout starts');
+ ok(init.s===201&&init.d.data.reference.startsWith('OASIS_SIM_')&&init.d.data.mode==='simulation','paystack test checkout starts');
  ok((await j('POST','/rent/paystack/initialize',H,{assignmentId:leaseA._id,amount:1000})).s===403,'cannot pay on someone else\'s lease');
  const before=leaseA.ledger.rentPaid;
  const ver=await j('POST','/rent/paystack/verify',TA,{reference:init.d.data.reference,outcome:'success'});
- ok(ver.d.data?.status==='success'&&ver.d.data.payment.paymentMethod==='paystack'&&ver.d.data.payment.gateway==='paystack_test','paystack success records a test payment');
+ ok(ver.d.data?.status==='success'&&ver.d.data.payment.paymentMethod==='paystack'&&ver.d.data.payment.gateway==='paystack_simulation','paystack success records a test payment');
  ok((await j('GET','/rent/my',TA)).d.data[0].ledger.rentPaid===before+1000,'paystack payment counts toward rent');
- ok((await j('POST','/rent/paystack/verify',TA,{reference:init.d.data.reference,outcome:'success'})).s===400,'same checkout cannot be paid twice');
+ const again=await j('POST','/rent/paystack/verify',TA,{reference:init.d.data.reference,outcome:'success'});
+ ok(again.d.data?.payment?._id===ver.d.data.payment._id&&(await j('GET','/rent/my',TA)).d.data[0].ledger.rentPaid===before+1000,'same checkout is never recorded twice');
+ ok((await fetch(B+'/rent/paystack/webhook',{method:'POST',headers:{'content-type':'application/json','x-paystack-signature':'bad'},body:'{"event":"charge.success"}'})).status===401,'webhook refuses a bad signature');
  const init2=await j('POST','/rent/paystack/initialize',TA,{assignmentId:leaseA._id,amount:500});
  ok((await j('POST','/rent/paystack/verify',TA,{reference:init2.d.data.reference,outcome:'failed'})).d.data.status==='failed','declined checkout records nothing');
 

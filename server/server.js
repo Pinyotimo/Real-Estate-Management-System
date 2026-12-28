@@ -46,6 +46,12 @@ app.set("trust proxy", 1);
 
 // Global Middleware
 app.use(cors());
+// Paystack's webhook needs the raw body to check its signature, so it's mounted before express.json.
+app.post(
+  "/api/rent/paystack/webhook",
+  express.raw({ type: "application/json", limit: "100kb" }),
+  require("./controllers/rentController").paystackWebhook
+);
 app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 

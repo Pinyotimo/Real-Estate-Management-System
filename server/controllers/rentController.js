@@ -35,8 +35,9 @@ const verifiedPayTo = async (property) => {
   return null;
 };
 
-// Live Paystack isn't wired yet, so checkouts always run in simulation.
-const paystackMode = () => "simulation";
+// Paystack test mode when PAYSTACK_SECRET_KEY is an sk_test_ key, otherwise a simulation.
+const paystack = require("../utils/paystack");
+const { paystackMode } = paystack;
 
 const withLedgers = async (leases) => {
   const ids = leases.map((l) => l._id);
@@ -286,6 +287,47 @@ const updateLeaseTerms = async (req, res) => {
 // No real money moves. The flow mirrors Paystack's initialize -> checkout -> verify
 // so live keys can replace the simulated steps later (see README).
 
+// Records a successful checkout once, whichever of verify or the webhook gets there first.
+const settleIntent = async (req, intent, { gatewayRef, channel } = {}) => {
+  const claimed = await PaymentIntent.findOneAndUpdate(
+    { _id: intent._id, status: "initialized" },
+    { $set: { status: "success" } },
+    { returnDocument: "after" }
+  );
+  if (!claimed) return Payment.findById(intent.payment);
+  const lease = await TenantAssignment.findById(intent.assignment).populate("property");
+  const tenant = await User.findById(intent.tenant).select("name");
+  const simulated = intent.mode === "simulation";
+  const payment = await Payment.create({
+    tenant: lease.tenant,
+    property: lease.property._id,
+    assignment: lease._id,
+    amount: intent.amount,
+    paymentType: intent.paymentType,
+    paymentMethod: "paystack",
+    gateway: simulated ? "paystack_simulation" : "paystack_test",
+    reference: intent.reference,
+    period: intent.paymentType === "rent" ? periodKey(new Date()) : undefined,
+    paidAt: new Date(),
+    status: "confirmed", // a gateway-verified payment needs no manual check
+    note: simulated
+      ? "Paystack simulation, no real money moved"
+      : `Paystack test mode${channel ? ` (${channel})` : ""}, no real money moved${gatewayRef ? ` · ${gatewayRef}` : ""}`,
+    recordedBy: intent.tenant,
+    transactionId: newTxnId(),
+  });
+  claimed.payment = payment._id;
+  await claimed.save();
+  await notify(propertyManagers(lease.property), {
+    title: "Card payment received (test)",
+    message: `${tenant?.name || "A tenant"} paid KES ${intent.amount.toLocaleString()} by Paystack ${simulated ? "simulation" : "test checkout"} for ${lease.property.title}.`,
+    type: "rent",
+    link: "/manage/rent",
+  });
+  await createAuditLog(req, { action: `Paystack ${intent.mode} payment ${intent.reference} KES ${intent.amount}`, module: "PAYMENTS" });
+  return payment;
+};
+
 // @route POST /api/rent/paystack/initialize   (tenant)
 const paystackInitialize = async (req, res) => {
   try {
@@ -300,30 +342,75 @@ const paystackInitialize = async (req, res) => {
     if (!["rent", "deposit", "utility", "service_charge"].includes(paymentType)) {
       return res.status(400).json({ success: false, message: "That payment type isn't allowed." });
     }
+    const mode = paystackMode();
+    const reference = `OASIS_${mode === "test" ? "T" : "SIM"}_${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    let checkout = null;
+    if (mode === "test") {
+      const back = paystack.clientUrl();
+      checkout = await paystack.initialize({
+        email: req.user.email,
+        amount: value,
+        reference,
+        callbackUrl: back ? `${back}/tenant-dashboard?tab=rent` : undefined,
+        metadata: { assignmentId: String(lease._id), paymentType, app: "oasis" },
+      });
+    }
     const intent = await PaymentIntent.create({
-      reference: `PSK_TEST_${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+      reference,
       assignment: lease._id,
       tenant: req.user._id,
       amount: value,
       paymentType,
-      mode: "simulation",
+      mode,
+      accessCode: checkout?.access_code,
     });
     res.status(201).json({
       success: true,
-      data: { reference: intent.reference, amount: value, currency: "KES", mode: "simulation", property: lease.property?.title },
+      data: {
+        reference: intent.reference,
+        amount: value,
+        currency: "KES",
+        mode,
+        property: lease.property?.title,
+        authorizationUrl: checkout?.authorization_url,
+      },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 500).json({ success: false, message: error.status ? `Paystack: ${error.message}` : error.message });
   }
 };
 
-// @route POST /api/rent/paystack/verify   body: { reference, outcome: "success" | "failed" }
+// @route POST /api/rent/paystack/verify   body: { reference, outcome? }
+// Test mode asks Paystack for the result; "outcome" is only used by the simulation.
 const paystackVerify = async (req, res) => {
   try {
     const { reference, outcome } = req.body;
     const intent = await PaymentIntent.findOne({ reference, tenant: req.user._id });
     if (!intent) return res.status(404).json({ success: false, message: "Checkout not found." });
+    if (intent.status === "success") {
+      return res.json({ success: true, data: { status: "success", payment: await Payment.findById(intent.payment) } });
+    }
     if (intent.status !== "initialized") return res.status(400).json({ success: false, message: `This checkout is already ${intent.status}.` });
+
+    if (intent.mode === "test") {
+      const tx = await paystack.verify(intent.reference);
+      if (tx.status === "success") {
+        if (Number(tx.amount) !== intent.amount * 100 || String(tx.currency).toUpperCase() !== "KES") {
+          await createAuditLog(req, { action: `Paystack amount mismatch on ${intent.reference}`, module: "PAYMENTS", status: "warning" });
+          return res.status(400).json({ success: false, message: "The amount Paystack reports doesn't match this checkout. Nothing was recorded." });
+        }
+        const payment = await settleIntent(req, intent, { gatewayRef: tx.id, channel: tx.channel });
+        return res.json({ success: true, data: { status: "success", payment } });
+      }
+      if (["failed", "reversed", "abandoned"].includes(tx.status)) {
+        intent.status = tx.status === "abandoned" ? "abandoned" : "failed";
+        await intent.save();
+        return res.json({ success: true, data: { status: "failed" } });
+      }
+      return res.json({ success: true, data: { status: "pending" } });
+    }
+
+    // Simulation
     if (intent.expiresAt < new Date()) {
       intent.status = "abandoned";
       await intent.save();
@@ -334,36 +421,27 @@ const paystackVerify = async (req, res) => {
       await intent.save();
       return res.json({ success: true, data: { status: "failed" } });
     }
-    const lease = await TenantAssignment.findById(intent.assignment).populate("property");
-    const payment = await Payment.create({
-      tenant: lease.tenant,
-      property: lease.property._id,
-      assignment: lease._id,
-      amount: intent.amount,
-      paymentType: intent.paymentType,
-      paymentMethod: "paystack",
-      gateway: "paystack_test",
-      reference: intent.reference,
-      period: intent.paymentType === "rent" ? periodKey(new Date()) : undefined,
-      paidAt: new Date(),
-      status: "confirmed", // a gateway-verified payment needs no manual check
-      note: "Paystack test mode, no real money moved",
-      recordedBy: req.user._id,
-      transactionId: newTxnId(),
-    });
-    intent.status = "success";
-    intent.payment = payment._id;
-    await intent.save();
-    await notify(propertyManagers(lease.property), {
-      title: "Card payment received (test)",
-      message: `${req.user.name} paid KES ${intent.amount.toLocaleString()} by Paystack test checkout for ${lease.property.title}.`,
-      type: "rent",
-      link: "/manage/rent",
-    });
-    await createAuditLog(req, { action: `Paystack test payment ${intent.reference} KES ${intent.amount}`, module: "PAYMENTS" });
+    const payment = await settleIntent(req, intent);
     res.json({ success: true, data: { status: "success", payment } });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 500).json({ success: false, message: error.status ? `Paystack: ${error.message}` : error.message });
+  }
+};
+
+// @route POST /api/rent/paystack/webhook   (called by Paystack, signed)
+const paystackWebhook = async (req, res) => {
+  try {
+    if (!paystack.validSignature(req.body, req.headers["x-paystack-signature"])) return res.sendStatus(401);
+    const event = JSON.parse(req.body.toString("utf8"));
+    res.sendStatus(200); // answer fast; Paystack retries on anything else
+    if (event.event !== "charge.success") return;
+    const intent = await PaymentIntent.findOne({ reference: event.data?.reference, mode: "test" });
+    if (!intent || intent.status !== "initialized") return;
+    if (Number(event.data.amount) !== intent.amount * 100 || String(event.data.currency).toUpperCase() !== "KES") return;
+    await settleIntent(req, intent, { gatewayRef: event.data.id, channel: event.data.channel });
+  } catch (error) {
+    console.error("Paystack webhook:", error.message);
+    if (!res.headersSent) res.sendStatus(400);
   }
 };
 
@@ -531,6 +609,7 @@ module.exports = {
   withLedgers,
   paystackInitialize,
   paystackVerify,
+  paystackWebhook,
   updateMoveIn,
   proposeSettlement,
   respondSettlement,
