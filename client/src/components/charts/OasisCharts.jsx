@@ -18,10 +18,10 @@ import { formatKES, formatPeriod } from "@/lib/format";
 
 /* Colours come from the theme, so charts follow light, dark, Oasis and Graphite. */
 export const CHART = {
-  primary: "var(--primary)",
-  good: "oklch(0.66 0.14 160)",
-  warn: "oklch(0.76 0.14 75)",
-  bad: "oklch(0.64 0.19 22)",
+  primary: "var(--chart-teal)",
+  good: "var(--chart-teal)",
+  warn: "var(--chart-amber)",
+  bad: "var(--chart-red)",
   muted: "var(--muted-foreground)",
   grid: "var(--border)",
 };
@@ -98,7 +98,7 @@ export const CollectionChart = ({ data }) => (
 );
 CollectionChart.propTypes = { data: PropTypes.array.isRequired };
 
-const OCC_COLOUR = { occupied: CHART.primary, available: "oklch(0.82 0.04 240)", reserved: CHART.warn, unavailable: "oklch(0.55 0.01 250)" };
+const OCC_COLOUR = { occupied: CHART.primary, available: "var(--chart-neutral)", reserved: CHART.warn, unavailable: "var(--chart-neutral-strong)" };
 const OCC_LABEL = { occupied: "Occupied", available: "Vacant", reserved: "Reserved", unavailable: "Off market" };
 
 /** Donut of units by status, with the occupancy rate in the middle. */

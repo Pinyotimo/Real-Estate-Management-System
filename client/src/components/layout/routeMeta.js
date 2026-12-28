@@ -5,6 +5,7 @@ const ROUTES = [
   ["/properties/", "Home details", "Browse", true],
   ["/tenant-dashboard", "My home", "Tenant"],
   ["/agent-dashboard", "Portfolio", "Manage"],
+  ["/analytics", "Analytics", "Manage"],
   ["/manage/rent", "Rent & deposits", "Manage"],
   ["/manage/repairs", "Repairs", "Manage"],
   ["/manage/viewings", "Viewings", "Manage"],

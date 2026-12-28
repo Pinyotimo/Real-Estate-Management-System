@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { ShieldAlert, AlertOctagon } from "lucide-react";
+import { Shield, AlertOctagon } from "lucide-react";
+import { PageIntro } from "@/components/oasis/primitives";
+import RecentPayments from "@/components/dashboard/RecentPayments";
+import RecentActivity from "@/components/dashboard/RecentActivity";
 
 import AdminStats from "./AdminStats";
 import AdminTabs from "./AdminTabs";
@@ -11,7 +14,7 @@ import UserTable from "./UserTable";
 import SuspendedUsersTable from "./SuspendedUsersTable";
 import PropertiesTable from "./PropertiesTable";
 import AuditLogList from "./AuditLogList";
-import PortfolioCharts from "@/components/charts/PortfolioCharts";
+import { AnalyticsDashboard } from "@/components/analytics";
 import API from "../../api";
 
 const AdminDashboard = () => {
@@ -21,6 +24,7 @@ const AdminDashboard = () => {
   const [properties, setProperties] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [activeTab, setActiveTab] = useState("analytics");
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -106,11 +110,6 @@ const AdminDashboard = () => {
     if (await run(() => API.delete(`/properties/${propertyId}`), "Listing deleted")) setProperties((list) => list.filter((p) => p._id !== propertyId));
   };
 
-  const totalListings = properties.length;
-  const totalListingValue = properties.reduce(
-    (sum, p) => sum + (Number(p.price) || 0),
-    0
-  );
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorState error={error} onRetry={fetchDashboardData} />;
@@ -120,44 +119,31 @@ const AdminDashboard = () => {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6"
+      className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8"
     >
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShieldAlert className="h-7 w-7 text-primary" />
-            System Administration
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Users, roles, listings, collections and the audit trail
-          </p>
-        </div>
-
-        <button
-          onClick={handleForceLogoutAll}
-          className="inline-flex w-fit items-center justify-center gap-2 rounded-md border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white shrink-0"
-          aria-label="Force logout all active users"
-        >
-          <AlertOctagon className="h-4 w-4" />
-          Sign everyone out
-        </button>
-      </div>
+      <PageIntro
+        icon={Shield}
+        title="Admin"
+        description="Users, listings, approvals, collections and the audit trail"
+        actions={
+          <button
+            onClick={handleForceLogoutAll}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white"
+          >
+            <AlertOctagon className="h-4 w-4" />
+            Sign everyone out
+          </button>
+        }
+      />
 
       {/* Stats Cards */}
-      <AdminStats
-        stats={stats}
-        totalListings={totalListings}
-        totalListingValue={totalListingValue}
-        suspendedCount={suspendedUsers.length}
-      />
+      <AdminStats stats={stats} suspendedCount={suspendedUsers.length} />
 
       {/* Tabs Bar */}
       <AdminTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
         counts={{
-          analytics: "Graphs",
           users: users.length,
           suspended: suspendedUsers.length,
           properties: properties.length,
@@ -176,7 +162,11 @@ const AdminDashboard = () => {
         >
           {activeTab === "analytics" && (
             <div className="space-y-6">
-              <PortfolioCharts />
+              <AnalyticsDashboard compact onData={setAnalytics} />
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <RecentPayments payments={analytics?.recentPayments || []} />
+                <RecentActivity logs={auditLogs.slice(0, 6)} onShowAll={() => setActiveTab("audit")} />
+              </div>
             </div>
           )}
 
