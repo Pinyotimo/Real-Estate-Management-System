@@ -1,104 +1,97 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import { useContext, useMemo } from "react";
 import PropTypes from "prop-types";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AuthContext } from "../../context/AuthContext";
 import { useFavourites } from "../../context/FavouritesContext";
 import {
-  LayoutDashboard,
-  Heart,
-  PlusSquare,
   BarChart3,
-  Key,
-  Shield,
-  LogOut,
-  Home,
-  Users,
   Bell,
+  CalendarCheck,
   ChevronLeft,
-  X,
+  ClipboardCheck,
+  Heart,
+  Home,
+  KeyRound,
+  LogOut,
   Menu,
-  Building2,
+  PlusSquare,
+  Search,
+  Shield,
+  UserPlus,
+  LogIn,
+  Wallet,
+  Wrench,
+  X,
+  BadgeCheck,
 } from "lucide-react";
+
+const MANAGERS = ["landlord", "agent", "admin"];
+const EVERYONE = ["guest", "tenant", "landlord", "agent", "admin"];
 
 const navGroups = [
   {
-    label: "Workspace",
+    label: "Find a home",
     items: [
-      {
-        to: "/",
-        label: "Properties",
-        icon: LayoutDashboard,
-        roles: ["guest", "tenant", "agent", "admin"],
-      },
-      {
-        to: "/favourites",
-        label: "Favourites",
-        icon: Heart,
-        roles: ["guest", "tenant", "agent", "admin"],
-        hasBadge: true,
-      },
-      {
-        to: "/add",
-        label: "Add Property",
-        icon: PlusSquare,
-        roles: ["agent", "admin"],
-      },
-      {
-        to: "/my-properties",
-        label: "My Properties",
-        icon: Home,
-        roles: ["agent", "admin"],
-      },
-      {
-        to: "/agent-dashboard",
-        label: "Agent Dashboard",
-        icon: BarChart3,
-        roles: ["agent", "admin"],
-      },
-      {
-        to: "/tenant-dashboard",
-        label: "Tenant Portal",
-        icon: Key,
-        roles: ["tenant"],
-      },
-      {
-        to: "/admin",
-        label: "Admin Dashboard",
-        icon: Shield,
-        roles: ["admin"],
-      },
+      { to: "/", label: "Browse homes", icon: Search, roles: EVERYONE },
+      { to: "/favourites", label: "Saved homes", icon: Heart, roles: EVERYONE, hasBadge: true },
+    ],
+  },
+  {
+    label: "My home",
+    items: [
+      { to: "/tenant-dashboard", label: "My home", icon: KeyRound, roles: ["tenant"] },
+      { to: "/tenant-dashboard?tab=rent", label: "Rent & deposit", icon: Wallet, roles: ["tenant"] },
+      { to: "/tenant-dashboard?tab=repairs", label: "Repairs", icon: Wrench, roles: ["tenant"] },
+      { to: "/tenant-dashboard?tab=viewings", label: "My viewings", icon: CalendarCheck, roles: ["tenant"] },
+    ],
+  },
+  {
+    label: "Manage",
+    items: [
+      { to: "/onboarding", label: "Finish onboarding", icon: BadgeCheck, roles: ["landlord", "agent"], needsOnboarding: true },
+      { to: "/agent-dashboard", label: "Portfolio", icon: BarChart3, roles: MANAGERS },
+      { to: "/manage/rent", label: "Rent & deposits", icon: Wallet, roles: MANAGERS },
+      { to: "/manage/repairs", label: "Repairs", icon: Wrench, roles: MANAGERS },
+      { to: "/manage/viewings", label: "Viewings", icon: CalendarCheck, roles: MANAGERS },
+      { to: "/my-properties", label: "My listings", icon: Home, roles: MANAGERS },
+      { to: "/add", label: "Add a listing", icon: PlusSquare, roles: MANAGERS },
+    ],
+  },
+  {
+    label: "Admin",
+    items: [
+      { to: "/admin", label: "Admin dashboard", icon: Shield, roles: ["admin"] },
+      { to: "/admin/onboarding", label: "Approvals", icon: ClipboardCheck, roles: ["admin"] },
     ],
   },
   {
     label: "Activity",
-    items: [
-      {
-        to: "/notifications",
-        label: "Notifications",
-        icon: Bell,
-        roles: ["guest", "tenant", "agent", "admin"],
-      },
-    ],
+    items: [{ to: "/notifications", label: "Notifications", icon: Bell, roles: ["tenant", "landlord", "agent", "admin"] }],
   },
   {
     label: "Account",
     items: [
-      {
-        to: "/login",
-        label: "Sign In",
-        icon: Users,
-        roles: ["guest"],
-      },
-      {
-        to: "/register",
-        label: "Create Account",
-        icon: Users,
-        roles: ["guest"],
-      },
+      { to: "/login", label: "Sign in", icon: LogIn, roles: ["guest"] },
+      { to: "/register", label: "Create account", icon: UserPlus, roles: ["guest"] },
     ],
   },
 ];
+
+// Active state that also understands "?tab=" links into the tenant portal.
+const isItemActive = (item, location) => {
+  const [path, query] = item.to.split("?");
+  if (path === "/") return location.pathname === "/";
+  if (!location.pathname.startsWith(path)) return false;
+  if (path === "/tenant-dashboard") {
+    const tab = new URLSearchParams(location.search).get("tab") || "overview";
+    const want = query ? new URLSearchParams(query).get("tab") : "overview";
+    return tab === want;
+  }
+  if (path === "/admin") return location.pathname === "/admin";
+  return true;
+};
 
 const Sidebar = ({
   isCollapsed = false,
@@ -107,6 +100,7 @@ const Sidebar = ({
   onToggleCollapse,
 }) => {
   const { user, logout } = useContext(AuthContext);
+  const location = useLocation();
   const { count: favouritesCount } = useFavourites();
   const role = user?.role || "guest";
 
@@ -115,10 +109,13 @@ const Sidebar = ({
       navGroups
         .map((group) => ({
           ...group,
-          items: group.items.filter((item) => item.roles.includes(role)),
+          items: group.items.filter(
+            (item) =>
+              item.roles.includes(role) && (!item.needsOnboarding || user?.canPublish === false)
+          ),
         }))
         .filter((group) => group.items.length > 0),
-    [role]
+    [role, user?.canPublish]
   );
 
   const handleLogout = () => {
@@ -156,20 +153,7 @@ const Sidebar = ({
             onClick={onMobileClose}
             title="Marketing site"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white shadow-soft transition-colors group-hover:bg-brand-blue-dark">
-              <Building2 className="h-5 w-5" />
-            </div>
-
-            {!isCollapsed && (
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate text-base font-extrabold leading-tight tracking-tight text-foreground">
-                  D&amp;S Realtor
-                </span>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Real Estate
-                </span>
-              </div>
-            )}
+            <OasisLogo size="sm" showText={!isCollapsed} />
           </Link>
 
           {/* Desktop Collapse Toggle */}
@@ -213,15 +197,16 @@ const Sidebar = ({
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isFavouritesItem = item.hasBadge;
+                  const isActive = isItemActive(item, location);
 
                   return (
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.to === "/"}
+                      aria-current={isActive ? "page" : undefined}
                       onClick={onMobileClose}
                       title={isCollapsed ? item.label : undefined}
-                      className={({ isActive }) =>
+                      className={() =>
                         `relative flex items-center gap-3 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all duration-150 ${
                           isActive
                             ? "border-transparent text-brand-blue"
@@ -229,7 +214,7 @@ const Sidebar = ({
                         } ${isCollapsed ? "lg:justify-center lg:px-0" : ""}`
                       }
                     >
-                      {({ isActive }) => (
+                      {() => (
                         <>
                           {isActive && (
                             <motion.span

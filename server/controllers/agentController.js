@@ -1,3 +1,4 @@
+const { managedPropertyFilter } = require('../utils/access');
 const Property = require('../models/Property');
 const Expense = require('../models/Expense');
 const Inquiry = require('../models/Inquiry');
@@ -21,7 +22,7 @@ const getTenantsList = async (req, res) => {
 const assignTenant = async (req, res) => {
   try {
     const { tenantUserId, rentArrears } = req.body;
-    const property = await Property.findOne({ _id: req.params.id, user: req.user._id });
+    const property = await Property.findOne({ _id: req.params.id, ...managedPropertyFilter(req.user) });
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found or unauthorized' });
@@ -50,7 +51,7 @@ const assignTenant = async (req, res) => {
 // @access  Private (Agent / Admin)
 const unassignTenant = async (req, res) => {
   try {
-    const property = await Property.findOne({ _id: req.params.id, user: req.user._id });
+    const property = await Property.findOne({ _id: req.params.id, ...managedPropertyFilter(req.user) });
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found or unauthorized' });
@@ -74,7 +75,7 @@ const unassignTenant = async (req, res) => {
 const getAgentOverview = async (req, res) => {
   try {
     const agentId = req.user._id;
-    const properties = await Property.find({ user: agentId }).sort({ createdAt: -1 });
+    const properties = await Property.find(managedPropertyFilter(req.user)).sort({ createdAt: -1 });
     const expenses = await Expense.find({ user: agentId }).sort({ createdAt: -1 });
     const inquiries = await Inquiry.find({ propertyId: { $in: properties.map((p) => p._id) } }).sort({ createdAt: -1 });
 
@@ -100,7 +101,7 @@ const getAgentOverview = async (req, res) => {
 const updateOperations = async (req, res) => {
   try {
     const { electricityMeter, wifiStatus, repairStatus, repairNotes } = req.body;
-    const property = await Property.findOne({ _id: req.params.id, user: req.user._id });
+    const property = await Property.findOne({ _id: req.params.id, ...managedPropertyFilter(req.user) });
 
     if (!property) return res.status(404).json({ success: false, message: 'Property not found' });
 

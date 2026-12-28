@@ -25,21 +25,33 @@ const ROLE_OPTIONS = [
   {
     value: "tenant",
     label: "Tenant",
-    description: "Rent & pay bills",
+    description: "Find a home, pay rent",
     Icon: Key,
+  },
+  {
+    value: "landlord",
+    label: "Landlord",
+    description: "I own the property",
+    Icon: Building,
   },
   {
     value: "agent",
     label: "Agent",
-    description: "Manage listings",
+    description: "I manage for owners",
     Icon: UserCheck,
   },
 ];
 
+const ROLE_NOTES = {
+  tenant: "You can browse, save homes and request viewings right away.",
+  landlord: "Next you'll add a few business details. We approve landlords before listings go live.",
+  agent: "Next you'll add your agency and EARB number. We approve agents before listings go live.",
+};
+
 const AUTH_METRICS = [
-  { Icon: UserCheck, value: "Agent", label: "List and manage units" },
-  { Icon: Key, value: "Tenant", label: "Pay and report issues" },
-  { Icon: Building, value: "Admin", label: "Govern the system" },
+  { Icon: Key, value: "Tenant", label: "Hunt, pay and report" },
+  { Icon: Building, value: "Landlord", label: "Rent, deposits, repairs" },
+  { Icon: UserCheck, value: "Agent", label: "Listings and viewings" },
 ];
 
 const Register = () => {
@@ -106,9 +118,9 @@ const Register = () => {
       <div className="flex flex-1 flex-col lg:flex-row">
         <div className="hidden flex-1 lg:block">
           <AuthScene
-            badge="New workspace access"
-            title="Create a property management account with the right role."
-            subtitle="Register as a tenant or agent and enter the same secure operational system used across listings, occupancy, and payment workflows."
+            badge="Join Oasis"
+            title="Find a home, or manage the homes you own."
+            subtitle="Tenants start straight away. Landlords and agents finish a short onboarding so renters know every listing is verified."
             metrics={AUTH_METRICS}
           />
         </div>
@@ -124,7 +136,7 @@ const Register = () => {
                 Create Account
               </h2>
               <p className="text-xs text-muted-foreground sm:text-sm">
-                Fill in your credentials to request workspace access.
+                Tenants, landlords and agents all start here.
               </p>
             </div>
 
@@ -240,7 +252,7 @@ const Register = () => {
                 <label className="dashboard-label required mb-2">
                   Select Account Role
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   {ROLE_OPTIONS.map(({ value, label, description, Icon }) => {
                     const isActive = formData.role === value;
                     return (
@@ -272,6 +284,7 @@ const Register = () => {
                     );
                   })}
                 </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">{ROLE_NOTES[formData.role]}</p>
               </div>
 
               <button
@@ -286,7 +299,7 @@ const Register = () => {
                   </>
                 ) : (
                   <>
-                    <span>Register</span>
+                    <span>{formData.role === "tenant" ? "Create account" : "Continue to onboarding"}</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
@@ -305,7 +318,7 @@ const Register = () => {
 
             <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Role-based access is applied as soon as your account is created.
+              Admin accounts can't be created here. Oasis staff are added by an admin.
             </p>
           </motion.div>
         </section>

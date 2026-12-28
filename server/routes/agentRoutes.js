@@ -10,7 +10,7 @@ const {
   addExpense,
 } = require('../controllers/agentController');
 
-router.use(protect, authorize('agent', 'admin'));
+router.use(protect, authorize('landlord', 'agent', 'admin'));
 
 router.get('/overview', getAgentOverview);
 router.get('/tenants', getTenantsList);

@@ -1,3 +1,4 @@
+import { routeMeta } from "./routeMeta";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -32,19 +33,8 @@ const Layout = () => {
   }, []);
 
   const breadcrumb = useMemo(() => {
-    if (pathname === "/") return "Workspace / Property Portfolio";
-
-    const segments = pathname
-      .replace(/^\//, "")
-      .split("/")
-      .filter(Boolean)
-      .map((segment) =>
-        segment
-          .replace(/-/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase())
-      );
-
-    return `Workspace / ${segments.join(" / ")}`;
+    const meta = routeMeta(pathname);
+    return `${meta.section} / ${meta.title}`;
   }, [pathname]);
 
   // Lock scroll when mobile menu is open
@@ -165,8 +155,7 @@ const Layout = () => {
           >
             <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
               <span className="font-medium text-text-secondary">
-                © {new Date().getFullYear()} Davis &amp; Shirtliff Real Estate
-                Manager.
+                © {new Date().getFullYear()} Oasis Property Management.
               </span>
               <span>All rights reserved.</span>
             </div>

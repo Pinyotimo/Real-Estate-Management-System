@@ -33,10 +33,11 @@ import {
 const selectClassName =
   "flex h-9 w-full rounded-md border border-input bg-transparent pl-9 pr-8 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 appearance-none cursor-pointer text-foreground";
 
-const FilterForm = ({ filters, onInputChange, onSearch, onReset }) => {
+const FilterForm = ({ filters, onInputChange, onSearch, onReset, embedded = false }) => {
   const [region, setRegion] = useState("");
   const [estateMode, setEstateMode] = useState("select"); // "select" or "custom"
   const [isExpanded, setIsExpanded] = useState(true);
+  const Wrapper = embedded ? "div" : Card;
 
   // Cascading location options
   const counties = useMemo(() => getCountiesForRegion(region), [region]);
@@ -107,9 +108,15 @@ const FilterForm = ({ filters, onInputChange, onSearch, onReset }) => {
   };
 
   return (
-    <Card className="p-5 sm:p-6 mb-8 border-border bg-card shadow-xs transition-all rounded-2xl">
+    <Wrapper
+      className={
+        embedded
+          ? ""
+          : "p-5 sm:p-6 mb-8 border-border bg-card shadow-xs transition-all rounded-2xl"
+      }
+    >
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
+      <div className={embedded ? "hidden" : "flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border"}>
         <div>
           <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Search className="w-5 h-5 text-primary" />
@@ -147,12 +154,12 @@ const FilterForm = ({ filters, onInputChange, onSearch, onReset }) => {
       </div>
 
       {/* Expandable Filter Grid */}
-      {isExpanded && (
+      {(isExpanded || embedded) && (
         <form
           onSubmit={onSearch}
-          className="mt-5 space-y-5 animate-in fade-in duration-200"
+          className={embedded ? "space-y-5" : "mt-5 space-y-5 animate-in fade-in duration-200"}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className={embedded ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"}>
             {/* Keyword Search */}
             <div>
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 block">
@@ -421,7 +428,7 @@ const FilterForm = ({ filters, onInputChange, onSearch, onReset }) => {
           </div>
 
           {/* Form Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+          <div className={embedded ? "sticky bottom-0 -mx-5 flex items-center justify-end gap-3 border-t border-border bg-background px-5 py-3" : "flex items-center justify-end gap-3 pt-3 border-t border-border"}>
             <Button
               type="button"
               variant="outline"
@@ -434,12 +441,12 @@ const FilterForm = ({ filters, onInputChange, onSearch, onReset }) => {
 
             <Button type="submit" className="gap-2">
               <Search className="w-4 h-4" />
-              Search Properties
+              Show homes
             </Button>
           </div>
         </form>
       )}
-    </Card>
+    </Wrapper>
   );
 };
 
@@ -448,6 +455,7 @@ FilterForm.propTypes = {
   onInputChange: PropTypes.func.isRequired,
   onSearch: PropTypes.func.isRequired,
   onReset: PropTypes.func.isRequired,
+  embedded: PropTypes.bool,
 };
 
 export default FilterForm;

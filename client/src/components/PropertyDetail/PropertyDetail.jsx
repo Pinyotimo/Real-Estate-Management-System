@@ -11,6 +11,7 @@ import PropertyInfo from "./PropertyInfo";
 import AgentContactCard from "./AgentContactCard";
 import InquiryForm from "./InquiryForm";
 import OwnerActions from "./OwnerActions";
+import BookViewingCard from "./BookViewingCard";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -117,16 +118,17 @@ const PropertyDetail = () => {
   // Copy Link to Clipboard
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast.success("Property link copied to clipboard!");
+    toast.success("Link copied. Share it on WhatsApp or SMS.");
   };
 
   // Determine owner or administrative privilege
   const isOwnerOrAdmin =
     user &&
     property &&
-    (user._id === property.user?._id ||
-      user._id === property.user ||
-      user.role === "admin");
+    [property.user, property.landlord, property.agent]
+      .map((p) => p?._id || p)
+      .concat(user.role === "admin" ? [user._id] : [])
+      .includes(user._id);
 
   // Loading Skeleton State
   if (loading) {
@@ -193,7 +195,7 @@ const PropertyDetail = () => {
           className="gap-2 text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Listings</span>
+          <span>Back</span>
         </Button>
 
         <Button
@@ -203,7 +205,7 @@ const PropertyDetail = () => {
           className="gap-2 rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
         >
           <Share2 className="w-3.5 h-3.5" />
-          <span>Share Listing</span>
+          <span>Share</span>
         </Button>
       </div>
 
@@ -220,8 +222,9 @@ const PropertyDetail = () => {
         </div>
 
         {/* Sticky Sidebar (1 Column on Large Screens) */}
-        <aside className="space-y-6 lg:sticky lg:top-6 self-start">
-          <AgentContactCard agent={property.user} />
+        <aside className="space-y-6 lg:sticky lg:top-24 self-start">
+          <BookViewingCard property={property} />
+          <AgentContactCard agent={property.agent?.name ? property.agent : property.user} />
 
           <div className="space-y-4">
             <InquiryForm

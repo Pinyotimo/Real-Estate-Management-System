@@ -1,3 +1,4 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -41,54 +42,63 @@ const NAV_LINKS = [
 ];
 
 const STATS = [
-  { target: 1200, suffix: "+", label: "Managed units" },
-  { target: 38, suffix: "", label: "Counties covered" },
-  { target: 99.9, suffix: "%", decimals: 1, label: "Platform uptime" },
-  { target: 3, suffix: "", label: "Role workspaces" },
+  { target: 47, suffix: "", label: "Counties you can search" },
+  { target: 4, suffix: "", label: "Role workspaces" },
+  { target: 6, suffix: "", label: "Repair progress stages" },
+  { target: 24, suffix: "/7", label: "Tenant portal access" },
 ];
 
 const FEATURES = [
   {
-    Icon: Building2,
-    title: "Listing intelligence",
-    body: "Search every unit by county, estate, price band, or bedroom count — then compare records side by side without leaving the page.",
+    Icon: Search,
+    title: "House hunting that works on a phone",
+    body: "Search by estate, budget and bedrooms, save homes to your account and request a viewing in two taps.",
   },
   {
     Icon: TrendingUp,
-    title: "Revenue & rent roll",
-    body: "Track occupancy, collections, and arrears in real time. Export the rent roll to CSV for your finance review in one click.",
+    title: "Rent, balances and deposits",
+    body: "Every tenant sees what they owe, what's confirmed and the deposit held. Landlords see arrears per unit in KES.",
   },
   {
-    Icon: Users,
-    title: "Tenant workspaces",
-    body: "Give residents a dedicated portal for payments, receipts, applications, and service complaints — no shared logins.",
+    Icon: Key,
+    title: "M-Pesa friendly",
+    body: "Tenants record their M-Pesa code and the landlord or agent confirms it. Receipts and statements update straight away.",
   },
   {
     Icon: Wrench,
-    title: "Maintenance & assignments",
-    body: "Route service requests to the right agent, log every assignment, and close the loop with the resident automatically.",
+    title: "Repairs with real progress",
+    body: "Report a leak with priority and access notes, then follow it from submitted to scheduled to fixed, with every update logged.",
   },
   {
     Icon: Bell,
     title: "Live notifications",
-    body: "Inquiries, new enquiries, and assignment updates arrive the moment they happen, so nothing slips through the cracks.",
+    body: "Viewing requests, payments to confirm and repair updates reach the right person the moment they happen.",
   },
   {
     Icon: Shield,
-    title: "Governed access",
-    body: "Role-based workspaces for admins, agents, and tenants, backed by hashed credentials and a full audit trail of every action.",
+    title: "Verified landlords and agents",
+    body: "Landlords and agents complete onboarding, including the EARB number for agents, and an admin approves them before they list.",
   },
 ];
 
 const WORKSPACES = [
   {
-    Icon: Shield,
-    role: "Admin",
-    accent: "text-purple-600 dark:text-purple-400",
-    chip: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800",
+    Icon: Key,
+    role: "Tenant",
+    accent: "text-emerald-600 dark:text-emerald-400",
+    chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
     summary:
-      "Full oversight of users, listings, and platform activity with an auditable record of every administrative action.",
-    points: ["User & role management", "System-wide audit log", "Listing moderation"],
+      "Find a home, then live in it calmly: rent balance, deposit, receipts and repair requests in one portal.",
+    points: ["Saved homes & viewings", "Rent balance & receipts", "Repair tracking"],
+  },
+  {
+    Icon: Building2,
+    role: "Landlord",
+    accent: "text-amber-600 dark:text-amber-400",
+    chip: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+    summary:
+      "See every unit, who's in it and what's owed. Confirm payments and follow repairs without phone calls.",
+    points: ["Arrears per unit", "Deposits held", "Repair approvals"],
   },
   {
     Icon: ClipboardList,
@@ -96,35 +106,35 @@ const WORKSPACES = [
     accent: "text-brand-blue",
     chip: "bg-brand-very-light-blue text-brand-blue border-brand-blue/25",
     summary:
-      "Run your book of business from a single workspace — publish listings, assign work, and chase arrears.",
-    points: ["List & edit properties", "Assignment pipeline", "Revenue analytics"],
+      "Run the day to day for your landlords: listings, viewings, tenant move-ins, collections and fundis.",
+    points: ["Listings & viewings", "Collections", "Maintenance pipeline"],
   },
   {
-    Icon: Key,
-    role: "Tenant",
-    accent: "text-emerald-600 dark:text-emerald-400",
-    chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+    Icon: Shield,
+    role: "Admin",
+    accent: "text-purple-600 dark:text-purple-400",
+    chip: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800",
     summary:
-      "A calm, focused portal for residents to pay rent, download receipts, and raise issues with their agent.",
-    points: ["Rent & receipts", "Service complaints", "Applications"],
+      "Approve landlords and agents, manage users and keep an audit trail of every action on the platform.",
+    points: ["Onboarding approvals", "User management", "Audit log"],
   },
 ];
 
 const STEPS = [
   {
     Icon: Search,
-    title: "Discover the portfolio",
-    body: "Guests browse the live property index. Filter by location, price, and property type to find the right unit.",
+    title: "Find a home",
+    body: "Browse homes across Kenya, save the ones you like and book a viewing with the landlord or agent.",
   },
   {
     Icon: LayoutDashboard,
-    title: "Claim your workspace",
-    body: "Create an account with the role that matches how you work. Each role opens onto its own tailored dashboard.",
+    title: "Join with the right role",
+    body: "Tenants start right away. Landlords and agents complete a short onboarding and are approved by Oasis.",
   },
   {
     Icon: BarChart3,
-    title: "Operate from one place",
-    body: "Occupancy, rent roll, payments, and maintenance flow into the same numbers everyone trusts.",
+    title: "Live in it, manage it",
+    body: "Rent, deposits, payments and repairs flow into the same numbers for tenant, landlord and agent.",
   },
 ];
 
@@ -367,17 +377,7 @@ const LandingHeader = () => {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link to="/landing" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-white shadow-soft transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105">
-            <Building2 className="h-5 w-5" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-sm font-extrabold tracking-tight text-foreground">
-              Davis &amp; Shirtliff
-            </span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Real Estate Manager
-            </span>
-          </span>
+          <OasisLogo size="sm" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
@@ -660,29 +660,29 @@ const Hero = () => (
           className="mb-5 gap-1.5 rounded-full border border-brand-blue/20 bg-brand-very-light-blue px-3 py-1 text-brand-blue"
         >
           <Sparkles className="h-3 w-3" />
-          One workspace for every role
+          For tenants, landlords and agents
         </Badge>
 
         <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-          Property operations,
-          <span className="text-gradient block">finally in sync.</span>
+          Find a home.
+          <span className="text-gradient block">Manage it with ease.</span>
         </h1>
 
         <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Davis &amp; Shirtliff brings listings, occupancy, rent roll, payments,
-          and maintenance into a single platform — with dedicated workspaces for
-          admins, agents, and tenants.
+          Oasis brings house hunting, rent and deposits, M-Pesa payments and
+          repairs into one place, with a workspace for tenants, landlords and
+          agents.
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Button asChild size="lg" className="h-11 gap-2 px-6">
             <Link to="/register">
-              Create your workspace
+              Get started
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="h-11 px-6">
-            <Link to="/">Browse properties</Link>
+            <Link to="/">Find a home</Link>
           </Button>
         </div>
 
@@ -763,8 +763,8 @@ const Features = () => (
       <Reveal>
         <SectionHeading
           eyebrow="Capabilities"
-          title="Everything a property team touches, in one place"
-          body="Stop reconciling spreadsheets, WhatsApp threads, and half-reconciled ledgers. Every workflow the platform supports lives here."
+          title="Everything a rental touches, in one place"
+          body="No more chasing M-Pesa messages, WhatsApp photos of leaks and spreadsheets of who paid. It all lives here."
         />
       </Reveal>
 
@@ -1018,11 +1018,11 @@ const CallToAction = () => (
 
           <div className="relative mx-auto max-w-2xl">
             <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Ready to run your portfolio from one place?
+              Ready to find, rent or manage a home?
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Create your workspace in under a minute and pick the role that
-              matches how you work. Your team can be onboarded alongside you.
+              Tenants can start in a minute. Landlords and agents finish a short
+              onboarding and we approve them before their listings go live.
             </p>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -1058,17 +1058,7 @@ const LandingFooter = () => (
       <div className="flex flex-col gap-10 md:flex-row md:justify-between">
         <div className="max-w-sm">
           <Link to="/landing" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-white">
-              <Building2 className="h-5 w-5" />
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-sm font-extrabold tracking-tight text-foreground">
-                Davis &amp; Shirtliff
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Real Estate Manager
-              </span>
-            </span>
+            <OasisLogo size="sm" />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             A single workspace for listings, occupancy, rent roll, payments,
@@ -1147,7 +1137,7 @@ const LandingFooter = () => (
 
       <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
         <span>
-          © {new Date().getFullYear()} Davis &amp; Shirtliff Real Estate Manager.
+          © {new Date().getFullYear()} Oasis Property Management.
           All rights reserved.
         </span>
         <span>Built for modern property teams.</span>

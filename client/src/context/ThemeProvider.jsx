@@ -4,12 +4,14 @@ import PropTypes from "prop-types";
 const ThemeContext = createContext(null);
 
 /**
- * Six curated UI themes. Each one carries its own brand ramp and surface
+ * Curated UI themes. Each one carries its own brand ramp and surface
  * tint; the light/dark mode is a separate dimension so every theme works in
  * both appearances.
  */
 export const THEMES = [
-  { value: "daylight", label: "Daylight", description: "Clear blue, default" },
+  { value: "oasis", label: "Oasis", description: "Teal and sand, default" },
+  { value: "savanna", label: "Savanna", description: "Warm gold" },
+  { value: "daylight", label: "Daylight", description: "Clear blue" },
   { value: "midnight", label: "Midnight", description: "Deep indigo" },
   { value: "terracotta", label: "Terracotta", description: "Warm clay" },
   { value: "forest", label: "Forest", description: "Calm green" },
@@ -45,7 +47,7 @@ export const ThemeProvider = ({ children }) => {
     readStored(
       THEME_KEY,
       THEMES.map((item) => item.value),
-      "daylight"
+      "oasis"
     )
   );
   // The appearance mode (light, dark, system)

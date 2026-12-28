@@ -1,10 +1,11 @@
+import OasisLogo from "@/components/brand/OasisLogo";
 import { useState, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
+  
   Eye,
   EyeOff,
   Loader2,
@@ -39,7 +40,9 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || "/";
+  const from = location.state?.from
+    ? `${location.state.from.pathname}${location.state.from.search || ""}`
+    : null;
 
   const handleLoginSubmit = async (loginEmail, loginPassword) => {
     setError("");
@@ -48,7 +51,9 @@ const Login = () => {
     try {
       const result = await login(loginEmail, loginPassword);
       if (result?.success) {
-        navigate(from, { replace: true });
+        // Go back to the page that asked for sign-in; otherwise login() already
+        // sent the user to their own home for their role.
+        if (from) navigate(from, { replace: true });
       } else {
         setError(
           result?.error || "Invalid email or password. Please try again."
@@ -85,8 +90,8 @@ const Login = () => {
       <div className="grid w-full flex-1 items-stretch lg:grid-cols-[1.05fr_1fr]">
         <div className="hidden lg:block">
           <AuthScene
-            badge="Secure property operations"
-            title="Manage listings, tenants, payments, and service requests."
+            badge="Welcome back to Oasis"
+            title="Your home, rent and repairs, all in one place."
             subtitle="A focused workspace for administrators, agents, landlords, and residents — with role-based access and a full audit trail."
           />
         </div>
@@ -99,12 +104,7 @@ const Login = () => {
             className="w-full max-w-md"
           >
             <Link to="/landing" className="mb-8 inline-flex items-center gap-2.5 lg:hidden">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-white">
-                <Building2 className="h-5 w-5" />
-              </span>
-              <span className="text-sm font-extrabold tracking-tight text-foreground">
-                Davis &amp; Shirtliff
-              </span>
+              <OasisLogo size="sm" />
             </Link>
 
             <Card className="card-shine rounded-2xl border-border bg-card shadow-float">

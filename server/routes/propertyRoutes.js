@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const upload = require('../middleware/upload');
-const { protect, authorize } = require('../middleware/authMiddleware');
+const { protect, authorize, requireApproved } = require('../middleware/authMiddleware');
 const {
   getProperties,
   getPropertyById,
@@ -15,8 +15,9 @@ router
   .get(getProperties)
   .post(
     protect, 
-    authorize('agent', 'admin'), 
-    upload.array('media', 12), 
+    authorize('landlord', 'agent', 'admin'),
+    requireApproved,
+    upload.array('media', 12),
     createProperty
   );
 
@@ -25,13 +26,13 @@ router
   .get(getPropertyById)
   .put(
     protect, 
-    authorize('agent', 'admin'), 
+    authorize('landlord', 'agent', 'admin'), 
     upload.array('media', 12), // <-- FIX: Added multer here so req.body gets populated
     updateProperty
   )
   .delete(
     protect, 
-    authorize('agent', 'admin'), 
+    authorize('landlord', 'agent', 'admin'), 
     deleteProperty
   );
 

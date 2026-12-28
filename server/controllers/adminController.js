@@ -85,7 +85,7 @@ const updateUserRole = async (req, res) => {
     await user.save();
     recordAuditLog(req.user, `Changed ${user.email}'s role to ${role}`);
 
-    res.status(200).json({ success: true, message: `User role updated to ${role}`, data: user });
+    res.status(200).json({ success: true, message: `User role updated to ${role}`, data: { _id: user._id, name: user.name, email: user.email, role: user.role, suspended: user.suspended } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -112,7 +112,7 @@ const suspendUser = async (req, res) => {
     await user.save();
     recordAuditLog(req.user, `Suspended ${user.email}`);
 
-    res.status(200).json({ success: true, message: 'User suspended successfully', data: user });
+    res.status(200).json({ success: true, message: 'User suspended successfully', data: { _id: user._id, name: user.name, email: user.email, role: user.role, suspended: user.suspended } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -134,7 +134,7 @@ const unsuspendUser = async (req, res) => {
     await user.save();
     recordAuditLog(req.user, `Unsuspended ${user.email}`);
 
-    res.status(200).json({ success: true, message: 'User unsuspended successfully', data: user });
+    res.status(200).json({ success: true, message: 'User unsuspended successfully', data: { _id: user._id, name: user.name, email: user.email, role: user.role, suspended: user.suspended } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
