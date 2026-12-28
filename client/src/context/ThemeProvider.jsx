@@ -10,8 +10,6 @@ const ThemeContext = createContext(null);
  */
 export const THEMES = [
   { value: "oasis", label: "Oasis", description: "Teal and sand, the default" },
-  { value: "savanna", label: "Savanna", description: "Warm gold and clay" },
-  { value: "daylight", label: "Daylight", description: "Clear blue" },
   { value: "graphite", label: "Graphite", description: "Calm neutral slate" },
 ];
 
@@ -38,7 +36,7 @@ const getSystemTheme = () => {
 };
 
 export const ThemeProvider = ({ children }) => {
-  // The selected accent theme (daylight, midnight, ...)
+  // The selected accent theme (oasis or graphite)
   const [theme, setThemeState] = useState(() =>
     readStored(
       THEME_KEY,
