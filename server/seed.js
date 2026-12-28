@@ -33,18 +33,10 @@ const daysFromNow = (n) => {
   return d;
 };
 
-const run = async () => {
-  const connStr = process.env.MONGO_URI || process.env.MONGODB_URI;
-  if (!connStr) throw new Error("MONGO_URI is missing from your .env file");
-  // Seeding deletes everything first. On a hosted database, ask for an explicit --yes.
-  const local = /(localhost|127\.0\.0\.1|mongo:27017)/.test(connStr);
-  if (!local && !process.argv.includes("--yes")) {
-    console.error("This database is not local. Seeding DELETES all users, listings, leases, payments and repairs first.");
-    console.error("If that's what you want (e.g. a demo or test database), run: npm run seed -- --yes");
-    process.exit(1);
-  }
-  await mongoose.connect(connStr);
-  console.log("Connected. Clearing demo collections...");
+// Loads the demo data into the database mongoose is already connected to.
+// Deletes users, listings, leases, payments, repairs and viewings first.
+const seedDemoData = async () => {
+  console.log("Clearing demo collections...");
 
   await Promise.all([
     User.deleteMany({}),
@@ -243,11 +235,30 @@ const run = async () => {
     ["house hunter", "hunter@oasis.test"],
   ]);
   void admin;
+};
+
+const run = async () => {
+  const connStr = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!connStr) throw new Error("MONGO_URI is missing from your .env file");
+  // Seeding deletes everything first. On a hosted database, ask for an explicit --yes.
+  const local = /(localhost|127\.0\.0\.1|mongo:27017)/.test(connStr);
+  if (!local && !process.argv.includes("--yes")) {
+    console.error("This database is not local. Seeding DELETES all users, listings, leases, payments and repairs first.");
+    console.error("If that's what you want (e.g. a demo or test database), run: npm run seed -- --yes");
+    process.exit(1);
+  }
+  await mongoose.connect(connStr);
+  console.log("Connected.");
+  await seedDemoData();
   await mongoose.disconnect();
 };
 
-run().catch(async (err) => {
-  console.error("Seeding failed:", err.message);
-  await mongoose.disconnect();
-  process.exit(1);
-});
+module.exports = { seedDemoData, DEMO_PASSWORD };
+
+if (require.main === module) {
+  run().catch(async (err) => {
+    console.error("Seeding failed:", err.message);
+    await mongoose.disconnect();
+    process.exit(1);
+  });
+}

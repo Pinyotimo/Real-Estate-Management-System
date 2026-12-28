@@ -37,8 +37,11 @@ const reportRoutes = require("./routes/reportRoutes");
 // 3. Import Custom Error Middleware
 const errorMiddleware = require("./middleware/errorMiddleware");
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB, then run the one-off demo seed if SEED_DEMO=true
+const seedOnStart = require("./utils/seedOnStart");
+connectDB().then(() =>
+  seedOnStart().catch((err) => console.error("[seed] Could not run the demo seed:", err.message))
+);
 
 // Initialize Express App
 const app = express();
