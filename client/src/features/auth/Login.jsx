@@ -2,15 +2,7 @@ import DemoSignIn from "./DemoSignIn";
 import { useState, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, X } from "lucide-react";
 
 import { AuthContext } from "../../context/AuthContext";
 import AuthShell from "@/components/auth/AuthShell";
@@ -100,7 +92,7 @@ const Login = () => {
                       className="h-5 w-5 p-0 text-destructive hover:bg-transparent hover:text-destructive"
                       aria-label="Dismiss error"
                     >
-                      <span aria-hidden="true">×</span>
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </motion.div>
                 )}

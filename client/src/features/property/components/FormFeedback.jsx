@@ -1,3 +1,4 @@
+import { Check, CircleAlert, X } from "lucide-react";
 const FormFeedback = ({ error, success, onDismissError }) => (
   <>
     {error && (
@@ -13,9 +14,7 @@ const FormFeedback = ({ error, success, onDismissError }) => (
           padding: "0.85rem 1rem",
         }}
       >
-        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="var(--brand-black)" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+        <CircleAlert size={18} color="var(--brand-black)" aria-hidden="true" />
         <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--text-primary)", flex: 1 }}>{error}</span>
         {onDismissError && (
           <button
@@ -24,9 +23,7 @@ const FormFeedback = ({ error, success, onDismissError }) => (
             style={{ width: "28px", height: "28px", border: "none", background: "transparent" }}
             aria-label="Dismiss error"
           >
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X size={14} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -44,9 +41,7 @@ const FormFeedback = ({ error, success, onDismissError }) => (
           padding: "0.85rem 1rem",
         }}
       >
-        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="var(--brand-blue)" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
+        <Check size={18} color="var(--brand-blue)" aria-hidden="true" />
         <span style={{ fontSize: "0.88rem", fontWeight: 600, flex: 1 }}>{success}</span>
       </div>
     )}

@@ -136,7 +136,7 @@ const MyProperties = () => {
           to="/add"
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 transition-all cursor-pointer shadow-sm shadow-primary/20 shrink-0"
         >
-          <Plus className="w-4 h-4" strokeWidth={2.5} />
+          <Plus className="w-4 h-4" />
           <span>Add Property</span>
         </Link>
       </div>

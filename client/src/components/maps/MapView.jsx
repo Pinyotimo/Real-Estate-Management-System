@@ -6,6 +6,7 @@ import L from "leaflet";
 import { formatKES } from "@/lib/format";
 import { isForSale } from "@/components/property/status";
 
+import { ArrowRight } from "lucide-react";
 // Price-tag markers drawn with HTML, so no image assets are needed.
 const priceIcon = (property, active) =>
   L.divIcon({
@@ -106,8 +107,8 @@ const MapView = ({ properties = [], single = false, activeId, onSelect, classNam
                       {formatKES(p.price)}
                       {isForSale(p) ? "" : " / month"}
                     </p>
-                    <Link to={`/properties/${p._id}`} className="text-xs font-semibold">
-                      View home →
+                    <Link to={`/properties/${p._id}`} className="inline-flex items-center gap-1 text-xs font-semibold">
+                      View home <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </Popup>

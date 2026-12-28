@@ -102,7 +102,7 @@ const NotificationBell = () => {
         title="View notifications"
         style={{ position: "relative", color: "var(--brand-blue)" }}
       >
-        <Bell size={15} strokeWidth={1.5} />
+        <Bell size={16} />
         {calculatedUnreadCount > 0 && (
           <span
             className="notification-badge"
@@ -134,7 +134,7 @@ const NotificationBell = () => {
           <div className="notif-popover-list">
             {safeNotifications.length === 0 ? (
               <div className="notif-empty">
-                <Bell size={20} strokeWidth={1.5} />
+                <Bell size={20} />
                 <span>You're all caught up!</span>
               </div>
             ) : (
@@ -154,7 +154,7 @@ const NotificationBell = () => {
                     <span
                       className={`notif-item-icon notif-item-icon--${accent}`}
                     >
-                      <TypeIcon size={15} strokeWidth={1.75} />
+                      <TypeIcon size={16} />
                       {!isRead && <span className="notif-item-icon-dot" />}
                     </span>
                     <div className="notif-item-body">

@@ -1,30 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { animate, motion, useInView, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  BadgeCheck,
-  BellRing,
-  Building2,
-  CalendarCheck,
-  CheckCircle2,
-  ClipboardCheck,
-  CreditCard,
-  FileSpreadsheet,
-  FileText,
-  Flag,
-  HandCoins,
-  KeyRound,
-  MapPin,
-  Menu,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  UserCog,
-  Wallet,
-  Wrench,
-} from "lucide-react";
+import { ArrowRight, BadgeCheck, BellRing, Building2, CalendarCheck, CheckCircle2, ClipboardCheck, CreditCard, FileSpreadsheet, FileText, Flag, HandCoins, KeyRound, MapPin, Menu, Search, ShieldAlert, ShieldCheck, Sparkles, UserCog, Wallet, Wrench } from "lucide-react";
 
 import API from "@/api";
 import OasisLogo from "@/components/brand/OasisLogo";
@@ -434,10 +411,7 @@ const LandingPage = () => {
             {...fadeUp(reduce)}
             className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_35%)] p-6 text-primary-foreground sm:p-10"
           >
-            <svg aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 opacity-15" viewBox="0 0 100 100">
-              <path d="M50 5 L88 20 V48 C88 72 70 88 50 95 C30 88 12 72 12 48 V20 Z" fill="none" stroke="currentColor" strokeWidth="3" />
-              <path d="M34 50 L46 62 L68 38" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <ShieldCheck aria-hidden="true" strokeWidth={1.25} className="pointer-events-none absolute -right-10 -top-10 h-72 w-72 opacity-15" />
             <div className="relative max-w-2xl">
               <p className="text-sm font-semibold opacity-80">Legitimacy and fraud</p>
               <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Built to stop rental scams</h2>

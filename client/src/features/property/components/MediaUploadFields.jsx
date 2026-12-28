@@ -1,5 +1,6 @@
 import SectionIcon from "./SectionIcon";
 
+import { Image as ImageIcon, Play, Upload, X } from "lucide-react";
 const formatFileSize = (bytes) => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -10,9 +11,7 @@ const MediaUploadFields = ({ fileInputRef, mediaFiles, filePreviews, onMediaChan
   <div className="dashboard-panel" style={{ borderLeft: "4px solid var(--brand-light-blue)", paddingLeft: "1rem" }}>
     <div className="add-property-section-heading" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem" }}>
       <SectionIcon>
-        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
+        <ImageIcon size={14} aria-hidden="true" />
       </SectionIcon>
       Media Upload
     </div>
@@ -46,9 +45,7 @@ const MediaUploadFields = ({ fileInputRef, mediaFiles, filePreviews, onMediaChan
         border: "1px solid var(--border)", display: "grid", placeItems: "center",
         margin: "0 auto 0.75rem", color: "var(--brand-blue)",
       }}>
-        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
+        <Upload size={20} aria-hidden="true" />
       </div>
       <p style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 0.25rem" }}>
         Click to upload photos & videos
@@ -80,7 +77,7 @@ const MediaUploadFields = ({ fileInputRef, mediaFiles, filePreviews, onMediaChan
                   <video src={URL.createObjectURL(mediaFiles[idx])} muted style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.7 }} />
                   <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
                     <div style={{ width: "20px", height: "20px", borderRadius: "50%", background: "var(--brand-black)", color: "#fff", display: "grid", placeItems: "center" }}>
-                      <svg width="10" height="10" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                      <Play size={10} fill="currentColor" aria-hidden="true" />
                     </div>
                   </div>
                 </>
@@ -97,9 +94,7 @@ const MediaUploadFields = ({ fileInputRef, mediaFiles, filePreviews, onMediaChan
               }}
               aria-label={`Remove ${file.name}`}
             >
-              <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={10} strokeWidth={3} aria-hidden="true" />
             </button>
             <div style={{ fontSize: "0.65rem", color: "var(--text-muted)", maxWidth: "60px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "0.15rem", textAlign: "center" }}>
               {formatFileSize(file.size)}

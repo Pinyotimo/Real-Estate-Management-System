@@ -1,19 +1,8 @@
 import React, { useState } from 'react';
-import { 
-  Mail, 
-  User, 
-  Phone, 
-  Calendar, 
-  MessageSquare, 
-  Search, 
-  CheckCircle, 
-  X,
-  Filter
-} from 'lucide-react';
+import { Calendar, CheckCircle, Filter, Inbox, Mail, MessageSquare, Phone, Search, User, X } from "lucide-react";
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-// ❌ Remove: import Input from '../common/Form/Input';
 
 const InquiriesTab = ({ inquiries = [], loading = false }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -140,7 +129,7 @@ const InquiriesTab = ({ inquiries = [], loading = false }) => {
         </div>
       ) : filteredInquiries.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="text-6xl mb-4">📭</div>
+          <Inbox size={40} className="mb-4 text-text-muted" aria-hidden="true" />
           <h4 className="text-lg font-semibold text-text-primary mb-2">
             {inquiries.length === 0 ? 'No Inquiries Yet' : 'No Matching Inquiries'}
           </h4>

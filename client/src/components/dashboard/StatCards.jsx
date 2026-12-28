@@ -140,7 +140,7 @@ const StatCards = ({ financials = {}, loading = false, className = "" }) => {
                 <div
                   className={`shrink-0 rounded-xl p-2.5 shadow-xs transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110 ${card.iconClass}`}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  <Icon className="h-5 w-5" />
                 </div>
               </div>
             </Card>

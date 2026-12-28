@@ -2,7 +2,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import { Download, Flag, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Download, Eye, Flag, Landmark, Loader2, LockKeyhole, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import API from "@/api";
 import { Button } from "@/components/ui/button";
@@ -65,10 +65,17 @@ const TrustPanel = ({ property }) => {
         </div>
       </div>
 
-      <ul className="space-y-1.5 rounded-xl bg-muted/50 p-3 text-xs text-foreground">
-        <li>• Never pay a deposit, booking or viewing fee before you've seen the home in person.</li>
-        <li>• Pay only to the Paybill, Till or bank shown in your Oasis account, never to a personal number from a call or WhatsApp.</li>
-        <li>• Oasis staff will never ask for your M-Pesa PIN or password.</li>
+      <ul className="space-y-2 rounded-xl bg-muted/50 p-3 text-xs text-foreground">
+        {[
+          [Eye, "Never pay a deposit, booking or viewing fee before you've seen the home in person."],
+          [Landmark, "Pay only to the Paybill, Till or bank shown in your Oasis account, never to a personal number from a call or WhatsApp."],
+          [LockKeyhole, "Oasis staff will never ask for your M-Pesa PIN or password."],
+        ].map(([Icon, text]) => (
+          <li key={text} className="flex gap-2">
+            <Icon className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span>{text}</span>
+          </li>
+        ))}
       </ul>
 
       <div className="grid grid-cols-2 gap-2">

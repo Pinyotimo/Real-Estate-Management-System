@@ -65,7 +65,7 @@ const MobileTabBar = () => {
               className="flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground"
               aria-label="More"
             >
-              <Menu className="h-5 w-5" strokeWidth={1.8} />
+              <Menu className="h-5 w-5" />
               More
             </button>
           </li>
