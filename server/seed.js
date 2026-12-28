@@ -1,5 +1,6 @@
 // Demo data for Oasis Property Management.
 // Usage: npm run seed   (wipes users, properties, leases, payments, repairs and viewings)
+//        npm run seed -- --yes   to seed a hosted (non-local) database
 require("dotenv").config();
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -35,6 +36,13 @@ const daysFromNow = (n) => {
 const run = async () => {
   const connStr = process.env.MONGO_URI || process.env.MONGODB_URI;
   if (!connStr) throw new Error("MONGO_URI is missing from your .env file");
+  // Seeding deletes everything first. On a hosted database, ask for an explicit --yes.
+  const local = /(localhost|127\.0\.0\.1|mongo:27017)/.test(connStr);
+  if (!local && !process.argv.includes("--yes")) {
+    console.error("This database is not local. Seeding DELETES all users, listings, leases, payments and repairs first.");
+    console.error("If that's what you want (e.g. a demo or test database), run: npm run seed -- --yes");
+    process.exit(1);
+  }
   await mongoose.connect(connStr);
   console.log("Connected. Clearing demo collections...");
 

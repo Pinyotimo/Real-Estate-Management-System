@@ -138,6 +138,16 @@ sign-in, Paystack test checkouts, move-in steps, deposit settlement and refund, 
 reports and hiding, payout change checks, admin audit trail and the sign-in rate limit.
 Run `npm run seed` again before each run.
 
+## Deploying (Vercel web app + Render API)
+
+1. **Vercel** (Project > Settings > Environment Variables): `VITE_API_URL` = the API's plain address,
+   e.g. `https://your-api.onrender.com` (no `/api`, no Markdown brackets). Redeploy after changing it.
+2. **Render** (service > Environment): `MONGO_URI`, `JWT_SECRET`, and for a demo or test site only
+   `DEMO_MODE=true`. Make sure the service deploys the latest `main`.
+3. **Demo data**: seeding a hosted database deletes what's in it, so it asks for `--yes`:
+   `cd server && MONGO_URI="<your Atlas URI>" npm run seed -- --yes` (run it from your computer,
+   or from Render's Shell).
+
 ## Environment variables (`server/.env`)
 
 | Name | Purpose |
