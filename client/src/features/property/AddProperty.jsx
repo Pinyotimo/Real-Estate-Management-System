@@ -207,7 +207,7 @@ const AddProperty = () => {
                 </>
               ) : (
                 <>
-                  <Plus className="w-4 h-4" strokeWidth={2.5} />
+                  <Plus className="w-4 h-4" />
                   <span>Publish Property Listing</span>
                 </>
               )}

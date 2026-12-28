@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }) => {
         }
       })
       .catch((err) => {
-        console.warn('⚠️ Token validation failed, clearing session:', err.message);
+        console.warn('Token validation failed, clearing session:', err.message);
         setAuthToken(null);
         if (isMounted) setUser(null);
       })
@@ -117,7 +117,7 @@ export const AuthProvider = ({ children }) => {
           err.response?.data?.message ||
           err.message ||
           'Login failed. Please verify your connection.';
-        console.error('❌ Login Error:', errorMessage);
+        console.error('Login error:', errorMessage);
         return { success: false, error: errorMessage };
       }
     },
@@ -146,7 +146,7 @@ export const AuthProvider = ({ children }) => {
           err.response?.data?.message ||
           err.message ||
           'Registration failed. Please try again.';
-        console.error('❌ Registration Error:', errorMessage);
+        console.error('Registration error:', errorMessage);
         return { success: false, error: errorMessage };
       }
     },

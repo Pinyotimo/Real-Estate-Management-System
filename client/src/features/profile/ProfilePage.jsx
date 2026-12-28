@@ -1,20 +1,7 @@
 import React, { useState, useContext, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import API from "../../api";
-import {
-  User,
-  Mail,
-  Phone,
-  AtSign,
-  Camera,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  X,
-  Save,
-  BadgeCheck,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, AtSign, BadgeCheck, Camera, Check, CheckCircle2, Loader2, Mail, Phone, Save, Trash2, User, X } from "lucide-react";
 
 const ProfilePage = () => {
   const { user, setUser } = useContext(AuthContext);
@@ -306,8 +293,8 @@ const ProfilePage = () => {
           {/* Selected File Banner */}
           {profilePicture && (
             <div className="flex items-center justify-between p-3 bg-primary/10 border border-primary/25 rounded-lg text-xs text-primary">
-              <span className="truncate">
-                ✓ New picture selected: <strong>{profilePicture.name}</strong>
+              <span className="flex min-w-0 items-center gap-1.5 truncate">
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> New picture selected: <strong>{profilePicture.name}</strong>
               </span>
               <button
                 type="button"

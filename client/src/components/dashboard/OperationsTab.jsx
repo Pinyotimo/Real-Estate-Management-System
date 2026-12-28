@@ -276,7 +276,7 @@ const OperationsTab = ({
                         <Badge variant={getRepairBadge(property.repairStatus)} size="sm">
                           {property.repairStatus === 'none' ? 'Good' :
                            property.repairStatus === 'pending' ? 'Pending' :
-                           property.repairStatus === 'in_progress' ? '🔄 In Progress' :
+                           property.repairStatus === 'in_progress' ? 'In progress' :
                            'Completed'}
                         </Badge>
                         <Badge variant={getWifiBadge(property.wifiStatus)} size="sm">

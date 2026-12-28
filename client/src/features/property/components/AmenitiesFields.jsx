@@ -53,18 +53,18 @@ const AmenitiesFields = ({ formData = {}, onChange, idPrefix = "amenity" }) => {
   };
 
   return (
-    <fieldset className="add-property-section add-property-section--cyan border-0 p-0 m-0">
+    <fieldset className="add-property-section add-property-section--cyan m-0 min-w-0">
       <legend
-        className="add-property-section-heading"
+        className="add-property-section-heading float-left mb-4 w-full"
         style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
       >
         <SectionIcon>
-          <CheckSquare className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+          <CheckSquare size={14} aria-hidden="true" />
         </SectionIcon>
         Amenities
       </legend>
 
-      <div>
+      <div className="clear-both">
         <span
           className="dashboard-label"
           style={{ display: "block", marginBottom: "0.5rem" }}

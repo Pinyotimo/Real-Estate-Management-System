@@ -1,6 +1,7 @@
 import SectionIcon from "./SectionIcon";
 import { KENYA_REGIONS } from "../../../data/kenyaLocations";
 
+import { MapPin } from "lucide-react";
 const LocationFields = ({ location, idPrefix = "" }) => {
   const {
     region, county, estate, estateMode, counties, estates,
@@ -11,10 +12,7 @@ const LocationFields = ({ location, idPrefix = "" }) => {
     <div className="add-property-section">
       <div className="add-property-section-heading" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
         <SectionIcon>
-          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
+          <MapPin size={14} aria-hidden="true" />
         </SectionIcon>
         Location
       </div>
