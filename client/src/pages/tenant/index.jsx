@@ -73,6 +73,7 @@ const TenantDashboard = () => {
   const [leaseId, setLeaseId] = useState("");
   const [payOpen, setPayOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [payMode, setPayMode] = useState("simulation");
   const [repairOpen, setRepairOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -80,6 +81,7 @@ const TenantDashboard = () => {
     try {
       const [r, m, v] = await Promise.all([API.get("/rent/my"), API.get("/repairs/mine"), API.get("/viewings/mine")]);
       setLeases(r.data.data || []);
+      setPayMode(r.data.paystackMode === "test" ? "test" : "simulation");
       setRepairs(m.data.data || []);
       setViewings(v.data.data || []);
     } catch (err) {
@@ -92,6 +94,30 @@ const TenantDashboard = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Back from Paystack's checkout: ?reference=... Confirm it with the server, then tidy the address.
+  useEffect(() => {
+    const ref = params.get("reference") || params.get("trxref");
+    if (!ref) return;
+    const ours = sessionStorage.getItem("oasis-paystack-ref");
+    const next = new URLSearchParams(params);
+    next.delete("reference");
+    next.delete("trxref");
+    setParams(next, { replace: true });
+    if (ours !== ref) return;
+    sessionStorage.removeItem("oasis-paystack-ref");
+    API.post("/rent/paystack/verify", { reference: ref })
+      .then(({ data }) => {
+        const st = data.data.status;
+        if (st === "success") toast.success("Payment confirmed (Paystack test mode). Your balance is updated.");
+        else if (st === "pending") toast.info("Paystack is still processing this payment. Refresh in a minute.");
+        else toast.error("The payment didn't go through. Nothing was recorded.");
+        load();
+      })
+      .catch((err) => toast.error(apiError(err)));
+    // run once on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const lease = useMemo(() => leases.find((l) => l._id === leaseId) || leases[0], [leases, leaseId]);
   const openRepairs = repairs.filter((r) => !["closed"].includes(r.status));
@@ -515,7 +541,7 @@ const TenantDashboard = () => {
         </div>
       )}
 
-      <PaystackCheckout open={cardOpen} onOpenChange={setCardOpen} lease={lease} onPaid={load} />
+      <PaystackCheckout open={cardOpen} onOpenChange={setCardOpen} lease={lease} onPaid={load} mode={payMode} />
       <RecordPaymentDialog open={payOpen} onOpenChange={setPayOpen} lease={lease} mode="tenant" onRecorded={load} />
       {leases.length > 0 && (
         <ReportRepairDialog

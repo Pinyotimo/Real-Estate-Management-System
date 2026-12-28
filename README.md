@@ -29,14 +29,16 @@ and reports the balance, a per-month statement, the next due date and the deposi
 
 Live payment collection is **not** wired up yet. Two ways work today:
 
-- **Paystack test checkout.** The tenant taps *Pay now*, the API creates a checkout
-  (`POST /api/rent/paystack/initialize`, reference `PSK_TEST_…`, 30-minute expiry) and the
-  app shows a simulated Paystack screen where you choose *success* or *decline*.
-  `POST /api/rent/paystack/verify` then records a confirmed payment marked
-  `paymentMethod: "paystack"`, `gateway: "paystack_test"`. **No card details are collected
-  and no money moves.** A checkout can only be paid once, and only on the tenant's own lease.
-  To go live, swap the simulated step for Paystack's popup and verify on the server with
-  your secret key (keep it in `server/.env`).
+- **Paystack.** The tenant taps *Pay now*. Two modes:
+  - **Test mode**, when the API has `PAYSTACK_SECRET_KEY=sk_test_…` (and `CLIENT_URL` set to the web
+    app's address): the tenant goes to Paystack's real test checkout (card or M-Pesa test numbers),
+    comes back to *Rent & deposit*, and the API asks Paystack for the result before recording a
+    confirmed payment (`gateway: "paystack_test"`). Amount and currency must match the checkout.
+    A signed webhook at `POST /api/rent/paystack/webhook` records it too if the tenant closes the
+    page early; either way it's recorded once. No real money moves.
+  - **Simulation**, with no key: a built-in screen where you choose success or decline.
+  A live key (`sk_live_…`) is refused on purpose until live payments are reviewed. The secret key
+  stays on the server; the web app needs no Paystack key.
 - **M-Pesa code.** The tenant pays the landlord's Paybill or Till, enters the amount and the
   10-character code, it's saved as *pending*, and the landlord or agent confirms it.
 
@@ -132,7 +134,7 @@ With the API running on a freshly seeded database:
 cd server && npm run smoke
 ```
 
-It runs 58 checks: sign-up, onboarding approval, listing, adding a tenant, M-Pesa code
+It runs 59 checks: sign-up, onboarding approval, listing, adding a tenant, M-Pesa code
 payment and confirmation, deposits, the repair workflow, viewings, security checks, demo
 sign-in, Paystack test checkouts, move-in steps, deposit settlement and refund, listing
 reports and hiding, payout change checks, admin audit trail and the sign-in rate limit.
@@ -157,6 +159,8 @@ Run `npm run seed` again before each run.
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Photo and video uploads |
 | `PORT` | API port, default 5000 |
 | `DEMO_MODE` | `true` turns on one-tap demo sign-in. Local and test only |
+| `PAYSTACK_SECRET_KEY` | Paystack **test** secret key (`sk_test_…`). Empty = simulation |
+| `CLIENT_URL` | Web app address Paystack returns tenants to, e.g. `https://your-app.vercel.app` |
 
 ## API overview
 
@@ -167,7 +171,7 @@ Run `npm run seed` again before each run.
 | Saved homes | `GET/PUT /api/users/me/saved`, `POST/DELETE /api/users/me/saved/:propertyId` |
 | Viewings | `POST /api/viewings`, `GET /api/viewings/mine`, `GET /api/viewings/manage`, `PUT /api/viewings/:id` |
 | Rent | `GET /api/rent/my`, `GET /api/rent/manage` (with 6-month history, occupancy, arrears), `POST /api/rent/payments`, `PUT /api/rent/payments/:id/review`, `PUT /api/rent/leases/:id` |
-| Paystack (test) | `POST /api/rent/paystack/initialize`, `POST /api/rent/paystack/verify` |
+| Paystack (test) | `POST /api/rent/paystack/initialize`, `POST /api/rent/paystack/verify`, `POST /api/rent/paystack/webhook` (signed by Paystack) |
 | Move-in and deposits | `PUT /api/rent/leases/:id/move-in`, `PUT /api/rent/leases/:id/settlement`, `PUT /api/rent/leases/:id/settlement/respond`, `PUT /api/rent/leases/:id/settlement/refund` |
 | Reports | `POST /api/reports`, `GET /api/admin/reports`, `PUT /api/admin/reports/:id` |
 | Demo | `GET /api/auth/demo`, `POST /api/auth/demo` (only with `DEMO_MODE=true`) |
