@@ -237,7 +237,7 @@ const OperationsTab = ({
         </div>
       ) : filteredProperties.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="text-6xl mb-4">🔧</div>
+          <Wrench size={40} className="mb-4 text-text-muted" aria-hidden />
           <h4 className="text-lg font-semibold text-text-primary mb-2">
             {properties.length === 0 ? 'No Properties Yet' : 'No Matching Properties'}
           </h4>
@@ -274,10 +274,10 @@ const OperationsTab = ({
                           {property.title}
                         </h4>
                         <Badge variant={getRepairBadge(property.repairStatus)} size="sm">
-                          {property.repairStatus === 'none' ? '✅ Good' :
-                           property.repairStatus === 'pending' ? '⚠️ Pending' :
+                          {property.repairStatus === 'none' ? 'Good' :
+                           property.repairStatus === 'pending' ? 'Pending' :
                            property.repairStatus === 'in_progress' ? '🔄 In Progress' :
-                           '✅ Completed'}
+                           'Completed'}
                         </Badge>
                         <Badge variant={getWifiBadge(property.wifiStatus)} size="sm">
                           <Wifi size={12} className="mr-1" />

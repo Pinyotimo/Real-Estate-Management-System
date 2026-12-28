@@ -7,12 +7,12 @@ import useHiddenSeries from "./useHiddenSeries";
 import { AXIS, C, GRID, kes, kesShort, periodLabel } from "./chartTheme";
 
 /** Rent collected over time, with rent that fell due and deposits received. */
-const RevenueTrendChart = ({ series, bucket, hasCharges, rangeText, className }) => {
+const RevenueTrendChart = ({ series, bucket, hasCharges, rangeText, className, showDeposits = true }) => {
   const [hidden, toggle] = useHiddenSeries();
   const items = [
     { key: "collected", label: "Rent collected", color: C.teal },
     ...(hasCharges ? [{ key: "expected", label: "Rent due", color: C.neutralStrong, dashed: true }] : []),
-    { key: "deposits", label: "Deposits received", color: C.violet },
+    ...(showDeposits ? [{ key: "deposits", label: "Deposits received", color: C.violet }] : []),
   ];
   const total = series.reduce((a, s) => a + s.collected, 0);
   const empty = series.every((s) => !s.collected && !s.expected && !s.deposits);
@@ -44,7 +44,7 @@ const RevenueTrendChart = ({ series, bucket, hasCharges, rangeText, className })
             {!hidden.has("expected") && hasCharges && (
               <Line type="monotone" dataKey="expected" name="Rent due" stroke={C.neutralStrong} strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
             )}
-            {!hidden.has("deposits") && (
+            {showDeposits && !hidden.has("deposits") && (
               <Line type="monotone" dataKey="deposits" name="Deposits received" stroke={C.violet} strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: C.surface, strokeWidth: 2 }} isAnimationActive={false} />
             )}
             {!hidden.has("collected") && (
@@ -56,6 +56,6 @@ const RevenueTrendChart = ({ series, bucket, hasCharges, rangeText, className })
     </ChartPanel>
   );
 };
-RevenueTrendChart.propTypes = { series: PropTypes.array.isRequired, bucket: PropTypes.string, hasCharges: PropTypes.bool, rangeText: PropTypes.string, className: PropTypes.string };
+RevenueTrendChart.propTypes = { series: PropTypes.array.isRequired, bucket: PropTypes.string, hasCharges: PropTypes.bool, rangeText: PropTypes.string, className: PropTypes.string, showDeposits: PropTypes.bool };
 
 export default RevenueTrendChart;

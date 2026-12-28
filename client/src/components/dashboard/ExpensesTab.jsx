@@ -12,7 +12,16 @@ import {
   TrendingDown, 
   Wallet,
   AlertCircle,
-  X
+  X,
+  Wrench,
+  Lightbulb,
+  FileText,
+  Hammer,
+  Sparkles,
+  ShieldCheck,
+  Package,
+  Tag,
+  BarChart3,
 } from 'lucide-react';
 
 const ExpensesTab = ({
@@ -46,29 +55,21 @@ const ExpensesTab = ({
 
   // Category options
   const categoryOptions = [
-    { value: 'repairs', label: '🔧 Repairs' },
-    { value: 'utilities', label: '💡 Utilities' },
-    { value: 'taxes', label: '📋 Taxes' },
-    { value: 'maintenance', label: '🛠️ Maintenance' },
-    { value: 'cleaning', label: '🧹 Cleaning' },
-    { value: 'insurance', label: '🛡️ Insurance' },
-    { value: 'supplies', label: '📦 Supplies' },
-    { value: 'other', label: '📌 Other' },
+    { value: 'repairs', label: 'Repairs' },
+    { value: 'utilities', label: 'Utilities' },
+    { value: 'taxes', label: 'Taxes' },
+    { value: 'maintenance', label: 'Maintenance' },
+    { value: 'cleaning', label: 'Cleaning' },
+    { value: 'insurance', label: 'Insurance' },
+    { value: 'supplies', label: 'Supplies' },
+    { value: 'other', label: 'Other' },
   ];
 
-  // Get category emoji
-  const getCategoryEmoji = (category) => {
-    const emojis = {
-      repairs: '🔧',
-      utilities: '💡',
-      taxes: '📋',
-      maintenance: '🛠️',
-      cleaning: '🧹',
-      insurance: '🛡️',
-      supplies: '📦',
-      other: '📌',
-    };
-    return emojis[category] || '📌';
+  // Category icon
+  const CATEGORY_ICONS = { repairs: Wrench, utilities: Lightbulb, taxes: FileText, maintenance: Hammer, cleaning: Sparkles, insurance: ShieldCheck, supplies: Package, other: Tag };
+  const CategoryIcon = ({ category }) => {
+    const Icon = CATEGORY_ICONS[category] || Tag;
+    return <Icon size={14} className="text-text-muted" aria-hidden />;
   };
 
   return (
@@ -307,7 +308,7 @@ const ExpensesTab = ({
         ) : filteredExpenses.length === 0 ? (
           // Empty state
           <div className="empty-state" style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📊</div>
+            <BarChart3 size={40} className="mx-auto mb-4 text-text-muted" aria-hidden />
             <h4 className="dashboard-section-title" style={{ marginBottom: '0.5rem' }}>
               {expenses.length === 0 ? 'No Records Yet' : 'No Matching Records'}
             </h4>
@@ -358,7 +359,7 @@ const ExpensesTab = ({
                       </td>
                       <td>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' }}>
-                          <span>{getCategoryEmoji(expense.category)}</span>
+                          <CategoryIcon category={expense.category} />
                           <span className="text-capitalize">{expense.category}</span>
                         </span>
                       </td>
@@ -369,7 +370,7 @@ const ExpensesTab = ({
                       </td>
                       <td>
                         <Badge variant={expense.isLiability ? 'warning' : 'success'}>
-                          {expense.isLiability ? '⚠️ Liability' : '✅ Expense'}
+                          {expense.isLiability ? 'Liability' : 'Expense'}
                         </Badge>
                       </td>
                     </tr>

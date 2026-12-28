@@ -116,7 +116,7 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
       className="space-y-4 outline-none group focus-visible:ring-2 focus-visible:ring-primary/20 rounded-3xl"
     >
       {/* Main Media Showcase Container */}
-      <div className="relative w-full h-[320px] sm:h-[420px] lg:h-[480px] bg-muted rounded-3xl overflow-hidden border border-border shadow-md flex items-center justify-center group/viewer">
+      <div className="relative w-full h-[260px] sm:h-[380px] lg:h-[420px] bg-muted rounded-3xl overflow-hidden border border-border shadow-md flex items-center justify-center group/viewer">
         {activeMedia ? (
           isVideo(activeMedia) ? (
             <video
@@ -213,7 +213,7 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
                   onClick={() => onMediaChange(item)}
                   role="option"
                   aria-selected={isActive}
-                  className={`relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 transition-all duration-200 snap-center outline-none cursor-pointer ${
+                  className={`relative shrink-0 w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 snap-center outline-none cursor-pointer ${
                     isActive
                       ? "border-primary ring-2 ring-primary/30 scale-100 shadow-md"
                       : "border-transparent opacity-60 hover:opacity-100 scale-95"

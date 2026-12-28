@@ -1,14 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-  Home,
-  Users,
-  User,
   Phone,
   Mail,
   MapPin,
   DollarSign,
-  CheckCircle,
-  XCircle,
   Search,
   Plus,
   Trash2,
@@ -19,8 +14,6 @@ import {
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-// ✅ FIX: Use named imports from Form.jsx (not default)
-import { Input, Select } from '../common/Form';
 
 const OccupancyTab = ({
   properties = [],
@@ -55,7 +48,6 @@ const OccupancyTab = ({
   const totalProperties = properties.length;
   const occupiedUnits = properties.filter(p => p.status === 'occupied').length;
   const vacantUnits = totalProperties - occupiedUnits;
-  const occupancyRate = totalProperties > 0 ? Math.round((occupiedUnits / totalProperties) * 100) : 0;
 
   // Get tenant details
   const getTenantDetails = (tenantId) => {
@@ -103,75 +95,6 @@ const OccupancyTab = ({
           </Badge>
         </div>
       </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card padding="normal" hover={false} className="border-l-4 border-brand-blue">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Total Properties</p>
-              <p className="text-2xl font-bold text-text-primary mt-1">{totalProperties}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-brand-very-light-blue text-brand-blue">
-              <Building size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card padding="normal" hover={false} className="border-l-4 border-green-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Occupied</p>
-              <p className="text-2xl font-bold text-green-600 mt-1">{occupiedUnits}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-green-50 text-green-600">
-              <CheckCircle size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card padding="normal" hover={false} className="border-l-4 border-yellow-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Vacant</p>
-              <p className="text-2xl font-bold text-yellow-600 mt-1">{vacantUnits}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-yellow-50 text-yellow-600">
-              <XCircle size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card padding="normal" hover={false} className="border-l-4 border-l-primary">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-text-muted uppercase tracking-wider">Occupancy Rate</p>
-              <p className="text-2xl font-bold text-primary mt-1">{occupancyRate}%</p>
-            </div>
-            <div className="p-3 rounded-lg bg-primary/10 text-primary">
-              <Users size={24} />
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Occupancy Progress Bar */}
-      <Card padding="normal" hover={false}>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-text-primary">Occupancy Rate</span>
-          <span className="text-sm font-bold text-brand-blue">{occupancyRate}%</span>
-        </div>
-        <div className="w-full h-3 bg-surface-soft rounded-full overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-brand-blue to-brand-light-blue rounded-full transition-all duration-500"
-            style={{ width: `${occupancyRate}%` }}
-          />
-        </div>
-        <div className="flex justify-between mt-1 text-xs text-text-muted">
-          <span>{occupiedUnits} occupied</span>
-          <span>{vacantUnits} vacant</span>
-        </div>
-      </Card>
 
       {/* Search and Filters */}
       <Card padding="sm" hover={false}>
@@ -223,7 +146,7 @@ const OccupancyTab = ({
         </div>
       ) : filteredProperties.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="text-6xl mb-4">🏠</div>
+          <Building size={40} className="mb-4 text-text-muted" aria-hidden />
           <h4 className="text-lg font-semibold text-text-primary mb-2">
             {properties.length === 0 ? 'No Properties Yet' : 'No Matching Properties'}
           </h4>
@@ -280,10 +203,10 @@ const OccupancyTab = ({
                 <div className="flex flex-wrap items-center gap-4 mt-3">
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
                     <DollarSign size={16} className="text-text-muted" />
-                    KES {property.price?.toLocaleString() || 0}/mo
+                    KES {property.price?.toLocaleString() || 0}{/sale/i.test(property.listingType || '') ? '' : '/mo'}
                   </span>
                   <Badge variant={isOccupied ? 'success' : 'warning'}>
-                    {isOccupied ? '✅ Occupied' : '📭 Vacant'}
+                    {isOccupied ? 'Occupied' : /sale/i.test(property.listingType || '') ? 'For sale' : 'Vacant'}
                   </Badge>
                 </div>
 

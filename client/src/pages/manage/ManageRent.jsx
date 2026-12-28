@@ -28,10 +28,17 @@ import { BalanceText, PaymentList, StatementTable } from "@/components/rent/rent
 import RecordPaymentDialog from "@/components/rent/RecordPaymentDialog";
 import SettlementDialog from "@/components/rent/SettlementDialog";
 import DepositSettlementCard from "@/components/rent/DepositSettlementCard";
-import { ArrearsBars, CollectionChart, OccupancyDonut } from "@/components/charts/OasisCharts";
+import { ArrearsBars } from "@/components/charts/OasisCharts";
+import RevenueTrendChart from "@/components/analytics/RevenueTrendChart";
+import OccupancyDonutChart from "@/components/analytics/OccupancyDonutChart";
 import { downloadCSV } from "@/lib/exporters";
 import { apiError, formatDate, formatKES } from "@/lib/format";
 import { useManaged } from "./useManaged";
+
+const occupancyRate = (occ = []) => {
+  const total = occ.reduce((a, o) => a + o.count, 0) - (occ.find((o) => o.status === "unavailable")?.count || 0);
+  return total > 0 ? ((occ.find((o) => o.status === "occupied")?.count || 0) / total) * 100 : null;
+};
 
 const ManageRent = () => {
   const { data, loading, error, reload } = useManaged("/rent/manage");
@@ -170,9 +177,9 @@ const ManageRent = () => {
       {data?.history && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <CollectionChart data={data.history} />
+            <RevenueTrendChart series={data.history.map((h) => ({ ...h, deposits: 0 }))} bucket="month" hasCharges rangeText="last 6 months" showDeposits={false} />
           </div>
-          <OccupancyDonut data={data.occupancy || []} />
+          <OccupancyDonutChart data={data.occupancy || []} rate={occupancyRate(data.occupancy)} />
           <div className="lg:col-span-3">
             <ArrearsBars data={data.arrearsByProperty || []} />
           </div>
