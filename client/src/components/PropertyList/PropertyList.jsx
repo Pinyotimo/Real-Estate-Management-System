@@ -8,12 +8,10 @@ import {
   LayoutGrid,
   Map as MapIcon,
   Download,
-  MapPin,
   RotateCcw,
   Search,
   SearchX,
   SlidersHorizontal,
-  Sparkles,
   Wallet,
   X,
 } from "lucide-react";
@@ -213,127 +211,136 @@ const PropertyList = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 pb-8 pt-4 sm:px-6 lg:px-8">
-      {/* Search */}
-      <section className={cn("relative", mapView ? "pt-1" : "pt-2 sm:pt-6")}>
-        {!mapView && (
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              <Sparkles className="h-3.5 w-3.5" /> Verified landlords and agents
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-5xl">Find your next home</h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Search by area, budget and bedrooms. Save the homes you like and book a viewing.
-            </p>
-          </div>
-        )}
-
-        <form
-          onSubmit={handleQuickSearch}
-          className={cn(
-            "grid gap-2 rounded-2xl border border-border bg-card p-2 shadow-[0_12px_40px_-24px_color-mix(in_oklch,var(--foreground),transparent_60%)] sm:grid-cols-[1.7fr_1fr_1fr_auto] sm:items-center sm:gap-0 sm:rounded-full sm:p-1.5",
-            !mapView && "mt-6"
+      {/* Search, in a cream band across the page */}
+      <section className="relative left-1/2 w-screen -translate-x-1/2 border-b border-border/60 bg-cream text-cream-foreground">
+        <div className={cn("mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", mapView ? "py-4" : "py-8 sm:py-14")}>
+          {!mapView && (
+            <div className="max-w-3xl">
+              <p className="text-sm text-muted-foreground">Oasis Property Management</p>
+              <h1 className="mt-3 font-display text-4xl font-normal leading-[1.1] text-foreground sm:text-6xl">
+                Find your next home, with verified landlords.
+              </h1>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Search by area, budget and bedrooms. Save the homes you like and book a viewing.
+              </p>
+            </div>
           )}
-          role="search"
-        >
-          <div className="relative sm:border-r sm:border-border">
-            <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-            <Input
-              name="keyword"
-              value={filters.keyword}
-              onChange={handleInputChange}
-              placeholder="Area, estate or building"
-              aria-label="Area, estate or building"
-              className="h-11 rounded-xl border-0 bg-muted/60 pl-10 shadow-none focus-visible:ring-0 dark:bg-muted/60 sm:rounded-full sm:bg-transparent sm:dark:bg-transparent"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:contents">
-            <NativeSelect
-              icon={Wallet}
-              aria-label="Budget"
-              className="sm:border-r sm:border-border [&_select]:h-11 [&_select]:rounded-xl [&_select]:border-0 [&_select]:bg-muted/60 [&_select]:shadow-none sm:[&_select]:bg-transparent"
-              value={filters.maxPrice}
-              onChange={(e) => setField("maxPrice", e.target.value)}
-            >
-              {BUDGETS.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {b.label}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect
-              icon={BedDouble}
-              aria-label="Bedrooms"
-              className="[&_select]:h-11 [&_select]:rounded-xl [&_select]:border-0 [&_select]:bg-muted/60 [&_select]:shadow-none sm:[&_select]:bg-transparent"
-              value={filters.bedrooms}
-              onChange={(e) => setField("bedrooms", e.target.value)}
-            >
-              <option value="all">Any beds</option>
-              {[1, 2, 3, 4].map((n) => (
-                <option key={n} value={String(n)}>
-                  {n}+ beds
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex gap-2 sm:pl-1.5">
-            <Button type="submit" className="h-11 flex-1 gap-2 rounded-xl px-6 sm:flex-none sm:rounded-full">
-              <Search className="h-4 w-4" /> Search
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="relative h-11 gap-2 rounded-xl sm:rounded-full"
-              onClick={() => {
-                setFilters(applied);
-                setSheetOpen(true);
-              }}
-              aria-label="More filters"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              <span className="sm:hidden lg:inline">Filters</span>
-              {moreFilterCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                  {moreFilterCount}
-                </span>
-              )}
-            </Button>
-          </div>
-        </form>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {["For Rent", "For Sale"].map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={applied.listingType === t}
-              onClick={() => apply({ ...applied, listingType: applied.listingType === t ? "all" : t })}
-              className={cn(
-                "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                applied.listingType === t
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground hover:border-primary/40"
-              )}
+          <div className={cn("max-w-4xl rounded-lg border border-border bg-card p-3 shadow-[0_18px_40px_-28px_rgb(21_30_52/0.45)] sm:p-4", !mapView && "mt-8")}>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Rent or buy">
+              {[
+                ["all", "All homes"],
+                ["For Rent", "To rent"],
+                ["For Sale", "To buy"],
+              ].map(([value, label]) => {
+                const on = (applied.listingType || "all") === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => apply({ ...applied, listingType: value })}
+                    className={cn(
+                      "rounded-md py-2 text-xs font-medium uppercase tracking-[0.08em] transition-colors",
+                      on ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-accent"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <form
+              onSubmit={handleQuickSearch}
+              className="mt-3 grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1.7fr_1fr_1fr_auto] sm:items-center sm:gap-0"
+              role="search"
             >
-              {t === "For Rent" ? "To rent" : "To buy"}
-            </button>
-          ))}
-          <span className="mx-1 w-px shrink-0 bg-border" aria-hidden="true" />
-          {POPULAR_AREAS.map((area) => (
-            <button
-              key={area}
-              type="button"
-              aria-pressed={applied.keyword === area}
-              onClick={() => apply({ ...applied, keyword: applied.keyword === area ? "" : area })}
-              className={cn(
-                "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
-                applied.keyword === area
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {area}
-            </button>
-          ))}
+              <div className="relative sm:border-r sm:border-border">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" />
+                <Input
+                  name="keyword"
+                  value={filters.keyword}
+                  onChange={handleInputChange}
+                  placeholder="Search area, estate or building"
+                  aria-label="Area, estate or building"
+                  className="h-11 border-0 bg-transparent pl-11 shadow-none focus-visible:ring-0 dark:bg-transparent"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:contents">
+                <NativeSelect
+                  icon={Wallet}
+                  aria-label="Budget"
+                  className="sm:border-r sm:border-border [&_select]:h-11 [&_select]:border-0 [&_select]:bg-muted [&_select]:shadow-none sm:[&_select]:bg-transparent"
+                  value={filters.maxPrice}
+                  onChange={(e) => setField("maxPrice", e.target.value)}
+                >
+                  {BUDGETS.map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {b.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <NativeSelect
+                  icon={BedDouble}
+                  aria-label="Bedrooms"
+                  className="[&_select]:h-11 [&_select]:border-0 [&_select]:bg-muted [&_select]:shadow-none sm:[&_select]:bg-transparent"
+                  value={filters.bedrooms}
+                  onChange={(e) => setField("bedrooms", e.target.value)}
+                >
+                  <option value="all">Any beds</option>
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={String(n)}>
+                      {n}+ beds
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <div className="flex gap-2 sm:pl-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="relative h-11 gap-2"
+                  onClick={() => {
+                    setFilters(applied);
+                    setSheetOpen(true);
+                  }}
+                  aria-label="More filters"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span className="sm:hidden lg:inline">Filters</span>
+                  {moreFilterCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                      {moreFilterCount}
+                    </span>
+                  )}
+                </Button>
+                <Button type="submit" className="h-11 flex-1 px-6 sm:flex-none">
+                  Explore homes
+                </Button>
+              </div>
+            </form>
+          </div>
+
+          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            <span className="shrink-0 text-xs text-muted-foreground">Popular:</span>
+            {POPULAR_AREAS.map((area) => (
+              <button
+                key={area}
+                type="button"
+                aria-pressed={applied.keyword === area}
+                onClick={() => apply({ ...applied, keyword: applied.keyword === area ? "" : area })}
+                className={cn(
+                  "shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                  applied.keyword === area
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:border-foreground/40"
+                )}
+              >
+                {area}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -345,7 +352,7 @@ const PropertyList = () => {
               "Searching…"
             ) : (
               <>
-                <span className="text-base font-semibold text-foreground">{properties.length}</span>{" "}
+                <span className="font-display text-2xl text-foreground">{properties.length}</span>{" "}
                 {properties.length === 1 ? "home" : "homes"}
               </>
             )}
@@ -355,7 +362,7 @@ const PropertyList = () => {
               key={`${c.key}-${c.value}`}
               type="button"
               onClick={() => removeChip(c.key, c.value)}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-muted"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-muted"
               aria-label={`Remove filter ${c.label}`}
             >
               {c.label} <X className="h-3 w-3 text-muted-foreground" />
@@ -374,7 +381,7 @@ const PropertyList = () => {
             aria-pressed={applied.available === "true"}
             onClick={() => apply({ ...applied, available: applied.available === "true" ? "" : "true" })}
             className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors",
+              "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-xs font-medium transition-colors",
               applied.available === "true"
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -383,11 +390,11 @@ const PropertyList = () => {
             <span className={cn("h-2 w-2 rounded-full", applied.available === "true" ? "bg-primary" : "bg-muted-foreground/40")} />
             Available now
           </button>
-          <div className="flex shrink-0 rounded-full border border-border bg-card p-0.5" role="group" aria-label="Show as">
+          <div className="flex shrink-0 rounded-md border border-border bg-card p-0.5" role="group" aria-label="Show as">
             <Button
               size="sm"
               variant={mapView ? "ghost" : "secondary"}
-              className="h-8 gap-1.5 rounded-full"
+              className="h-8 gap-1.5"
               aria-pressed={!mapView}
               aria-label="Grid"
               onClick={() => apply({ ...applied, view: "" })}
@@ -397,7 +404,7 @@ const PropertyList = () => {
             <Button
               size="sm"
               variant={mapView ? "secondary" : "ghost"}
-              className="h-8 gap-1.5 rounded-full"
+              className="h-8 gap-1.5"
               aria-pressed={mapView}
               aria-label="Map"
               onClick={() => apply({ ...applied, view: "map" })}
@@ -408,7 +415,7 @@ const PropertyList = () => {
           <NativeSelect
             icon={ArrowUpDown}
             aria-label="Sort homes"
-            className="min-w-0 flex-1 sm:w-48 sm:flex-none [&_select]:h-9 [&_select]:rounded-full"
+            className="min-w-0 flex-1 sm:w-48 sm:flex-none [&_select]:h-9"
             value={applied.sort}
             onChange={(e) => apply({ ...applied, sort: e.target.value })}
           >
@@ -422,7 +429,7 @@ const PropertyList = () => {
             <Button
               variant="outline"
               size="icon"
-              className="shrink-0 rounded-full"
+              className="shrink-0"
               onClick={handleExportCSV}
               disabled={loading || !properties.length}
               title="Export to CSV"
@@ -508,7 +515,7 @@ const PropertyList = () => {
           <p className="text-xs text-muted-foreground">
             Showing {shown.length} of {properties.length} homes
           </p>
-          <Button variant="outline" className="rounded-full px-6" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+          <Button variant="outline" className="px-6" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
             Show more homes
           </Button>
         </div>

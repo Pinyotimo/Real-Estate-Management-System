@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, MapPin } from "lucide-react";
 
 import PropertyStatusBadge from "@/components/property/PropertyStatusBadge";
 import PropertySpecifications from "@/components/property/PropertySpecifications";
@@ -11,7 +11,7 @@ import VerificationBadge from "@/components/property/VerificationBadge";
 import PropertyArt from "@/components/property/PropertyArt";
 import { useFavourites } from "@/context/FavouritesContext";
 import { formatKES } from "@/lib/format";
-import { bedroomLabel, isForSale, moveInCost } from "@/components/property/status";
+import { isForSale, moveInCost } from "@/components/property/status";
 import { cn } from "@/lib/utils";
 
 const MAX_DOTS = 5;
@@ -30,7 +30,6 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
     county,
     location,
     houseType,
-    bedrooms,
     depositMonths,
   } = property || {};
 
@@ -40,7 +39,6 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
   const current = photos[photo];
   const showPhoto = current && !failed[photo];
   const sale = isForSale(property);
-  const beds = bedroomLabel(bedrooms, houseType);
   const moveIn = moveInCost(property);
   const deposit = depositMonths ?? 1;
 
@@ -71,7 +69,7 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
     <motion.article
       whileHover={{ y: -3 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-[0_18px_40px_-20px_rgb(0_0_0/0.35)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color,box-shadow] duration-300 hover:border-foreground/25 hover:shadow-[0_16px_36px_-22px_rgb(21_30_52/0.45)]"
     >
       {/* Photo: landscape, edge to edge */}
       <div className={cn("relative w-full shrink-0 overflow-hidden bg-muted", compact ? "aspect-[16/10]" : "aspect-[29/20]")}>
@@ -89,6 +87,12 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
             <PropertyArt seed={String(propertyId)} houseType={houseType} className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
           )}
         </Link>
+
+        {houseType && (
+          <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-white px-2 py-1 text-xs font-medium text-[#1d1f26] shadow-sm">
+            {houseType}
+          </span>
+        )}
 
         <motion.button
           type="button"
@@ -125,21 +129,22 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
       {/* Details: badges, area line, title, price, specs, action */}
       <div className={cn("flex flex-1 flex-col", compact ? "p-3.5" : "px-5 pb-5 pt-4")}>
         <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-auto text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            {sale ? "For sale" : "For rent"}
+          </span>
           <PropertyStatusBadge property={property} className="px-2 py-0.5 text-[11px]" />
           {property.verifiedLister && <VerificationBadge className="text-[11px]" />}
         </div>
 
-        <p className={cn("mt-3 flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary", compact && "mt-2")}>
-          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{area.length ? area.join(" · ") : location || "Location not set"}</span>
-        </p>
-
-        <h3 className={cn("mt-1.5 line-clamp-1 font-semibold leading-snug text-foreground", compact ? "text-sm" : "text-[17px]")} title={title}>
+        <h3 className={cn("mt-2 line-clamp-1 font-semibold leading-snug text-foreground", compact ? "text-sm" : "text-[17px]")} title={title}>
           <Link to={href} className={cn("rounded-sm transition-colors hover:text-primary", focusRing)}>
             {title}
           </Link>
         </h3>
-        {houseType && houseType !== beds && !compact && <p className="mt-0.5 text-sm text-muted-foreground">{houseType}</p>}
+        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{area.length ? area.join(", ") : location || "Location not set"}</span>
+        </p>
 
         <PropertyPrice property={property} size={compact ? "sm" : "md"} className={compact ? "mt-2" : "mt-3"} />
         {showMoveIn && (
@@ -159,11 +164,11 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
             <Link
               to={href}
               className={cn(
-                "mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground",
+                "mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90",
                 focusRing
               )}
             >
-              View property <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              View details
             </Link>
           )}
         </div>

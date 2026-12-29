@@ -62,21 +62,21 @@ const Layout = () => {
         </motion.main>
       </AnimatePresence>
 
-      <footer className="relative z-10 mb-16 border-t border-border bg-card lg:mb-0" role="contentinfo">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
+      <footer className="relative z-10 mb-16 bg-ink text-ink-foreground [--logo-tile:#2b3a63] lg:mb-0" role="contentinfo">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
           <div className="space-y-3">
-            <OasisLogo size="sm" />
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+            <OasisLogo size="sm" inverted />
+            <p className="max-w-xs text-sm leading-relaxed text-ink-foreground/75">
               Homes from verified landlords and agents, with rent, deposits and repairs in one place.
             </p>
           </div>
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground">{col.title}</p>
-              <ul className="mt-3 space-y-2 text-sm">
+              <p className="text-[15px] font-semibold text-ink-foreground">{col.title}</p>
+              <ul className="mt-4 space-y-3 text-[15px]">
                 {col.links.map(([label, to]) => (
                   <li key={to}>
-                    <Link to={to} className="text-muted-foreground transition-colors hover:text-primary">
+                    <Link to={to} className="text-ink-foreground/85 transition-colors hover:text-ink-foreground hover:underline">
                       {label}
                     </Link>
                   </li>
@@ -85,11 +85,11 @@ const Layout = () => {
             </nav>
           ))}
         </div>
-        <div className="border-t border-border">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-ink-foreground/70 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <span>© {new Date().getFullYear()} Oasis Property Management</span>
             <p className="flex items-start gap-1.5 sm:items-center">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary sm:mt-0" />
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0" />
               Never pay rent or a deposit before viewing. Pay only to the Paybill shown in Oasis.
             </p>
           </div>

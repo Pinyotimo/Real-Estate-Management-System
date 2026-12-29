@@ -16,7 +16,7 @@ const AgentDashboardHeader = ({
       {/* Header Container */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card text-card-foreground border border-border rounded-xl p-5 shadow-xs">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+          <h1 className="font-display text-2xl font-normal text-foreground sm:text-3xl">
             Portfolio
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
