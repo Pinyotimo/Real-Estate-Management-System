@@ -2,6 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
 @import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -16,10 +20,11 @@
    ========================================================================== */
 
 @theme inline {
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  --font-sans: var(--app-font);
   --font-heading: "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
+  /* Large editorial headings: a classic serif, as on homeland.ae. */
+  --font-display: "Times New Roman", Tinos, "Liberation Serif", Georgia, serif;
 
   /* --- Radii ------------------------------------------------------------ */
   --radius-sm: calc(var(--radius) - 6px);
@@ -67,6 +72,10 @@
   --color-surface-soft: var(--surface-soft);
   --color-surface-muted: var(--surface-muted);
   --color-surface-inverse: var(--surface-inverse);
+  --color-cream: var(--surface-cream);
+  --color-cream-foreground: var(--surface-cream-foreground);
+  --color-ink: var(--surface-ink);
+  --color-ink-foreground: var(--surface-ink-foreground);
 
   /* --- Semantic text ---------------------------------------------------- */
   --color-text-primary: var(--text-primary);
@@ -127,6 +136,11 @@
   --chart-neutral: #9aa6af;
   --chart-neutral-strong: #6b7883;
   --radius: 0.75rem;
+  --app-font: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --surface-cream: var(--muted);
+  --surface-cream-foreground: var(--foreground);
+  --surface-ink: oklch(0.24 0.03 258);
+  --surface-ink-foreground: oklch(0.98 0.004 250);
 
   --background: oklch(0.985 0.003 250);
   --foreground: oklch(0.22 0.02 258);
@@ -314,71 +328,85 @@
    ========================================================================== */
 
 [data-theme="oasis"] {
-  --theme-hue: 180;
-  /* Oasis light: cool paper, deep teal ink. */
-  --background: #f4f7f8;
-  --foreground: #0f1a20;
+  --theme-hue: 225;
+  /* Oasis light, after homeland.ae: white pages, warm cream bands,
+     deep navy for buttons and the footer, soft beige accents. */
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #1d1f26;
   --card: #ffffff;
-  --card-foreground: #0f1a20;
+  --card-foreground: #1d1f26;
   --popover: #ffffff;
-  --popover-foreground: #0f1a20;
-  --secondary: #eaf0f2;
-  --secondary-foreground: #0f1a20;
-  --muted: #eaf0f2;
-  --muted-foreground: #56636c;
-  --border: #dbe3e7;
-  --input: #d3dce1;
-  --oasis-sand: oklch(0.9 0.05 85);
-  --brand-blue: #0e7f73;
-  --brand-blue-dark: #0a675d;
-  --brand-light-blue: #8fdcd3;
-  --brand-very-light-blue: #e3f5f2;
-  --primary: #0e7f73;
+  --popover-foreground: #1d1f26;
+  --secondary: #f7f8f9;
+  --secondary-foreground: #1d1f26;
+  --muted: #f7f8f9;
+  --muted-foreground: #4e5562;
+  --border: #dee1e5;
+  --input: #dee1e5;
+  --oasis-sand: #f3ebe0;
+  --brand-blue: #151e34;
+  --brand-blue-dark: #0d1424;
+  --brand-light-blue: #c9cfdc;
+  --brand-very-light-blue: #eef0f5;
+  --primary: #151e34;
   --primary-foreground: #ffffff;
-  --ring: #0e7f73;
-  --accent: #e3f5f2;
-  --accent-foreground: #0a5a52;
-  --surface-elevated: #eef3f5;
+  --ring: #151e34;
+  --accent: #f3ebe0;
+  --accent-foreground: #151e34;
+  --surface-elevated: #f7f8f9;
+  --surface-cream: #fcf9f5;
+  --surface-cream-foreground: #1d1f26;
+  --surface-ink: #151e34;
+  --surface-ink-foreground: #ffffff;
+  --logo-tile: #151e34;
+  --logo-sand: #e9dcc6;
+  --text-primary: #1d1f26;
+  --text-secondary: #4e5562;
+  --text-muted: #787d87;
+  --app-font: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 [data-theme="oasis"].dark {
-  /* Oasis dark: charcoal and deep navy surfaces, teal accent. */
-  --background: #0b1015;
-  --foreground: #e8eef0;
-  --card: #151c24;
-  --card-foreground: #e8eef0;
-  --popover: #1a222b;
-  --popover-foreground: #e8eef0;
-  --secondary: #202a32;
-  --secondary-foreground: #e8eef0;
-  --muted: #202a32;
-  --muted-foreground: #9aa6af;
-  --border: #29343d;
-  --input: #2e3a44;
-  --oasis-sand: oklch(0.55 0.06 80);
-  --brand-blue: #55c9bd;
-  --brand-blue-dark: #3fb3a7;
-  --brand-light-blue: #9fe3dc;
-  --brand-very-light-blue: #17312f;
-  --primary: #55c9bd;
-  --primary-foreground: #0b1015;
-  --ring: #55c9bd;
-  --accent: #1b2c2f;
-  --accent-foreground: #c9f0eb;
-  --surface: #151c24;
-  --surface-soft: #202a32;
-  --surface-muted: #29343d;
-  --surface-elevated: #202a32;
-  --text-primary: #e8eef0;
-  --text-secondary: #c3ccd2;
-  --text-muted: #9aa6af;
-  --border-light: #222c35;
-  --border-hover: #3a4752;
+  /* Oasis dark: the same navy, deepened for pages, with cream ink and a beige accent. */
+  --background: #0d1322;
+  --foreground: #f3efe8;
+  --card: #151e34;
+  --card-foreground: #f3efe8;
+  --popover: #1a2440;
+  --popover-foreground: #f3efe8;
+  --secondary: #1d2843;
+  --secondary-foreground: #f3efe8;
+  --muted: #1d2843;
+  --muted-foreground: #aab1c0;
+  --border: #2a3654;
+  --input: #34415f;
+  --oasis-sand: #3a3428;
+  --brand-blue: #eadfcd;
+  --brand-blue-dark: #dccdb4;
+  --brand-light-blue: #f3ebe0;
+  --brand-very-light-blue: #232c45;
+  --primary: #eadfcd;
+  --primary-foreground: #151e34;
+  --ring: #eadfcd;
+  --accent: #262f49;
+  --accent-foreground: #f3ebe0;
+  --surface: #151e34;
+  --surface-soft: #1d2843;
+  --surface-muted: #2a3654;
+  --surface-elevated: #1d2843;
+  --surface-cream: #111a2d;
+  --surface-cream-foreground: #f3efe8;
+  --surface-ink: #080d18;
+  --surface-ink-foreground: #f3efe8;
+  --logo-tile: #2b3a63;
+  --logo-sand: #eadfcd;
+  --text-primary: #f3efe8;
+  --text-secondary: #ccd1dc;
+  --text-muted: #aab1c0;
+  --border-light: #222c45;
+  --border-hover: #3a4766;
 }
-
-
-
-
 
 [data-theme="graphite"] {
   --theme-hue: 220;
@@ -1654,7 +1682,7 @@
   background: var(--card);
   color: var(--foreground);
   border: 1.5px solid var(--primary);
-  font: 700 11px/1.2 var(--font-sans);
+  font: 700 11px/1.2 var(--app-font);
   box-shadow: 0 4px 12px -4px rgb(15 23 42 / 0.35);
   white-space: nowrap;
   transform: translateY(-4px);
@@ -1671,7 +1699,7 @@
   color: var(--muted-foreground);
 }
 .leaflet-container {
-  font-family: var(--font-sans);
+  font-family: var(--app-font);
   background: var(--muted);
 }
 .leaflet-popup-content-wrapper,
@@ -1681,4 +1709,10 @@
 }
 .leaflet-popup-content a {
   color: var(--primary);
+}
+
+/* Oasis follows homeland.ae: flat pages, no glow. */
+[data-theme="oasis"] .app-backdrop,
+[data-theme="oasis"].dark .app-backdrop {
+  background: var(--background);
 }

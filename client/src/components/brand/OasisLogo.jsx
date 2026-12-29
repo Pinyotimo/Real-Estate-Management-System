@@ -19,20 +19,20 @@ export const OasisMark = ({ className, title }) => {
       {title && <title>{title}</title>}
       <defs>
         <linearGradient id={`oasis-tile-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--primary)" />
-          <stop offset="1" stopColor="color-mix(in oklch, var(--primary), black 32%)" />
+          <stop offset="0" stopColor="var(--logo-tile, var(--primary))" />
+          <stop offset="1" stopColor="color-mix(in oklch, var(--logo-tile, var(--primary)), black 32%)" />
         </linearGradient>
         <linearGradient id={`oasis-water-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--oasis-sand, #efdcb0)" stopOpacity="0.95" />
-          <stop offset="1" stopColor="var(--oasis-sand, #efdcb0)" stopOpacity="0.55" />
+          <stop offset="0" stopColor="var(--logo-sand, var(--oasis-sand, #efdcb0))" stopOpacity="0.95" />
+          <stop offset="1" stopColor="var(--logo-sand, var(--oasis-sand, #efdcb0))" stopOpacity="0.55" />
         </linearGradient>
       </defs>
       <rect width="48" height="48" rx="13" fill={`url(#oasis-tile-${id})`} />
       <path d="M0 35h48v0a13 13 0 0 1 -13 13H13A13 13 0 0 1 0 35z" fill={`url(#oasis-water-${id})`} opacity="0.32" />
-      <circle cx="35.5" cy="12.5" r="3.4" fill="var(--oasis-sand, #efdcb0)" />
+      <circle cx="35.5" cy="12.5" r="3.4" fill="var(--logo-sand, var(--oasis-sand, #efdcb0))" />
       <path d="M9.5 23.5 24 11l14.5 12.5" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M14.5 21.5V33.5h19V21.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20.6 33.5v-5.2a3.4 3.4 0 0 1 6.8 0v5.2z" fill="var(--oasis-sand, #efdcb0)" />
+      <path d="M20.6 33.5v-5.2a3.4 3.4 0 0 1 6.8 0v5.2z" fill="var(--logo-sand, var(--oasis-sand, #efdcb0))" />
       <path d="M8 40.2c2.7-2 5.3-2 8 0s5.3 2 8 0 5.3-2 8 0 5.3 2 8 0" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />
     </svg>
   );

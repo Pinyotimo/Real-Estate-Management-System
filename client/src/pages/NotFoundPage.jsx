@@ -10,7 +10,7 @@ const NotFoundPage = () => (
       <Compass className="h-7 w-7" />
     </span>
     <div>
-      <h1 className="text-2xl font-bold text-foreground">We couldn't find that page</h1>
+      <h1 className="font-display text-3xl font-normal text-foreground">We couldn't find that page</h1>
       <p className="mt-1 text-sm text-muted-foreground">The link may be old, or the listing may have been removed.</p>
     </div>
     <Button asChild className="gap-2">

@@ -9,7 +9,7 @@ const ThemeContext = createContext(null);
  * both appearances.
  */
 export const THEMES = [
-  { value: "oasis", label: "Oasis", description: "Teal and sand, the default" },
+  { value: "oasis", label: "Oasis", description: "Navy and cream, the default" },
   { value: "graphite", label: "Graphite", description: "Calm neutral slate" },
 ];
 

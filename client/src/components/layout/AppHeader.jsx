@@ -45,13 +45,13 @@ const AppHeader = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/75">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-cream/95 text-cream-foreground backdrop-blur-xl supports-[backdrop-filter]:bg-cream/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
         <Link to={homeFor(user)} className="shrink-0" aria-label="Oasis home">
           <OasisLogo size="sm" subtitle="" />
         </Link>
 
-        <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="ml-8 hidden items-center gap-1 lg:flex">
           {nav.primary.map((item) => {
             const active = isNavActive(item, location);
             return (
@@ -60,11 +60,10 @@ const AppHeader = () => {
                 to={item.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                  active ? "bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-[15px] transition-colors",
+                  active ? "font-semibold text-foreground" : "font-normal text-muted-foreground hover:text-foreground"
                 )}
               >
-                <item.icon className="h-4 w-4" />
                 {item.label}
                 {item.badge === "saved" && count > 0 && (
                   <span className="rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>
@@ -75,7 +74,7 @@ const AppHeader = () => {
           {overflow.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1 rounded-full text-muted-foreground">
+                <Button variant="ghost" size="sm" className="gap-1 text-[15px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground">
                   <MoreHorizontal className="h-4 w-4" /> More
                 </Button>
               </DropdownMenuTrigger>
@@ -101,7 +100,7 @@ const AppHeader = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search an area…"
               aria-label="Search homes by area"
-              className="h-9 w-52 rounded-full border border-border bg-muted/50 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:bg-background"
+              className="h-9 w-52 rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary"
             />
           </form>
           )}
