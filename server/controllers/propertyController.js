@@ -77,6 +77,19 @@ const parseAmenities = (value) => {
   return [];
 };
 
+// Search keys for amenities. Listings spell them in many ways, so each key
+// matches the common names for the same thing.
+const AMENITY_MATCH = {
+  parking: "parking|garage",
+  water: "borehole|water",
+  generator: "generator|backup|solar|inverter",
+  security: "cctv|security|guard|electric fence",
+  wifi: "wi-?fi|internet|fibre|fiber",
+  gym: "gym",
+  pool: "pool",
+  lift: "lift|elevator",
+};
+
 // @desc    Get all property listings with search & filters
 // @route   GET /api/properties
 // @access  Public
@@ -100,7 +113,7 @@ const getProperties = async (req, res) => {
     let query = {};
 
     if (keyword) {
-      const safeKeyword = escapeRegex(keyword);
+      const safeKeyword = escapeRegex(String(keyword).slice(0, 100));
       query.$or = [
         { title: { $regex: safeKeyword, $options: "i" } },
         { description: { $regex: safeKeyword, $options: "i" } },
@@ -129,19 +142,30 @@ const getProperties = async (req, res) => {
       query.estate = { $regex: escapeRegex(estate), $options: "i" };
     }
 
-    if (minPrice || maxPrice) {
+    // Numbers from the address bar are ignored when they aren't numbers, and a
+    // budget typed the wrong way round is searched lowest first.
+    const num = (v) => (v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+    let lo = num(minPrice);
+    let hi = num(maxPrice);
+    if (lo !== null && hi !== null && lo > hi) [lo, hi] = [hi, lo];
+    if (lo !== null || hi !== null) {
       query.price = {};
-      if (minPrice) query.price.$gte = Number(minPrice);
-      if (maxPrice) query.price.$lte = Number(maxPrice);
+      if (lo !== null) query.price.$gte = lo;
+      if (hi !== null) query.price.$lte = hi;
     }
 
-    if (bedrooms && bedrooms !== "all") {
-      query.bedrooms = { $gte: Number(bedrooms) };
+    const beds = bedrooms && bedrooms !== "all" ? num(bedrooms) : null;
+    if (beds !== null) {
+      query.bedrooms = { $gte: beds };
     }
 
     if (amenities) {
-      const list = String(amenities).split(",").map((a) => a.trim()).filter(Boolean);
-      if (list.length) query.amenities = { $all: list };
+      const list = String(amenities).split(",").map((a) => a.trim()).filter(Boolean).slice(0, 12);
+      if (list.length) {
+        query.$and = list.map((a) => ({
+          amenities: { $regex: AMENITY_MATCH[a.toLowerCase()] || escapeRegex(a), $options: "i" },
+        }));
+      }
     }
 
     // Listings hidden after a report stay off public search.

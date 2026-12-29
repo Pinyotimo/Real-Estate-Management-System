@@ -18,7 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useFavourites } from "@/context/FavouritesContext";
 import { ROLE_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isNavActive, navFor } from "./navConfig";
+import { homeFor, isNavActive, navFor } from "./navConfig";
 
 const initials = (name = "") =>
   name
@@ -45,13 +45,13 @@ const AppHeader = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Link to={user ? (user.role === "tenant" ? "/tenant-dashboard" : "/") : "/landing"} className="shrink-0" aria-label="Oasis home">
+        <Link to={homeFor(user)} className="shrink-0" aria-label="Oasis home">
           <OasisLogo size="sm" subtitle="" />
         </Link>
 
-        <nav aria-label="Main" className="ml-4 hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
           {nav.primary.map((item) => {
             const active = isNavActive(item, location);
             return (
@@ -60,23 +60,22 @@ const AppHeader = () => {
                 to={item.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  active ? "bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 <item.icon className="h-4 w-4" />
                 {item.label}
                 {item.badge === "saved" && count > 0 && (
-                  <span className="rounded-full bg-rose-500/15 px-1.5 text-[10px] font-bold text-rose-600">{count}</span>
+                  <span className="rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>
                 )}
-                {active && <span className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-primary" />}
               </NavLink>
             );
           })}
           {overflow.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground">
+                <Button variant="ghost" size="sm" className="gap-1 rounded-full text-muted-foreground">
                   <MoreHorizontal className="h-4 w-4" /> More
                 </Button>
               </DropdownMenuTrigger>
@@ -92,6 +91,8 @@ const AppHeader = () => {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          {/* The home page has its own search, so the header one shows elsewhere only. */}
+          {location.pathname !== "/" && (
           <form role="search" onSubmit={search} className="relative hidden xl:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -103,6 +104,7 @@ const AppHeader = () => {
               className="h-9 w-52 rounded-full border border-border bg-muted/50 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:bg-background"
             />
           </form>
+          )}
           <ThemeToggle />
           {user && <NotificationBell />}
           {user ? (
