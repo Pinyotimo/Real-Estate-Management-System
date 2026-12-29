@@ -36,6 +36,16 @@ const destinationFor = (u) => {
   return ROLE_REDIRECT_MAP[u.role] || '/';
 };
 
+const USER_CACHE_KEY = 'oasis:user';
+const readCachedUser = () => {
+  if (!localStorage.getItem('token')) return null;
+  try {
+    return JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
 // Helper utility to sync token across storage and API client
 const setAuthToken = (token) => {
   if (token) {
@@ -57,8 +67,19 @@ const extractUserData = (responsePayload) => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // A copy of the signed-in profile is kept so pages can open straight away
+  // while the API wakes up; /auth/me then confirms it in the background.
+  const [user, setUserState] = useState(readCachedUser);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')) && !readCachedUser());
+  const setUser = useCallback((next) => {
+    setUserState(next);
+    try {
+      if (next) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(next));
+      else localStorage.removeItem(USER_CACHE_KEY);
+    } catch {
+      /* storage full or blocked: the session still works, it just won't open early */
+    }
+  }, []);
   const navigate = useNavigate();
 
   // Restore initial authentication state from storage
@@ -82,9 +103,15 @@ export const AuthProvider = ({ children }) => {
         }
       })
       .catch((err) => {
-        console.warn('Token validation failed, clearing session:', err.message);
-        setAuthToken(null);
-        if (isMounted) setUser(null);
+        // Only a rejected token ends the session. A timeout or a 5xx while the
+        // server is starting up keeps the person signed in.
+        const status = err.response?.status;
+        if (status === 401 || status === 403) {
+          setAuthToken(null);
+          if (isMounted) setUser(null);
+        } else {
+          console.warn('Could not confirm the session yet:', err.message);
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -93,7 +120,7 @@ export const AuthProvider = ({ children }) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [setUser]);
 
   // Login handler
   const login = useCallback(
@@ -121,7 +148,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: errorMessage };
       }
     },
-    [navigate]
+    [navigate, setUser]
   );
 
   // Register handler
@@ -150,7 +177,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: errorMessage };
       }
     },
-    [navigate]
+    [navigate, setUser]
   );
 
   // Re-read the signed-in user (e.g. after onboarding is approved)
@@ -163,14 +190,14 @@ export const AuthProvider = ({ children }) => {
     } catch {
       return null;
     }
-  }, []);
+  }, [setUser]);
 
   // Logout handler
   const logout = useCallback(() => {
     setAuthToken(null);
     setUser(null);
     navigate('/login');
-  }, [navigate]);
+  }, [navigate, setUser]);
 
   // Demo sign-in (only works when the server runs with DEMO_MODE=true)
   const demoLogin = useCallback(
@@ -187,7 +214,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: err.response?.data?.message || 'Demo sign-in is not available.' };
       }
     },
-    [navigate]
+    [navigate, setUser]
   );
 
   // Memoized context payload
@@ -204,7 +231,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       refreshUser,
     }),
-    [user, loading, login, demoLogin, register, logout, refreshUser]
+    [user, loading, login, demoLogin, register, logout, refreshUser, setUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

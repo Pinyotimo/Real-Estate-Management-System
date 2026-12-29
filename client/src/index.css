@@ -21,8 +21,7 @@
 
 @theme inline {
   --font-sans: var(--app-font);
-  --font-heading: "Geist Variable", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
+  --font-heading: var(--app-font);
   /* Large editorial headings: a classic serif, as on homeland.ae. */
   --font-display: "Times New Roman", Tinos, "Liberation Serif", Georgia, serif;
 

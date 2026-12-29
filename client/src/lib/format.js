@@ -49,3 +49,26 @@ export const ROLE_LABELS = {
   admin: "Admin",
   guest: "Guest",
 };
+
+// Ask the image host for a picture sized for where it shows, so a card on a
+// phone doesn't download a full-width photo. Other hosts are left as they are.
+export const sizedImage = (url, width = 640) => {
+  if (!url || typeof url !== "string") return url;
+  try {
+    const u = new URL(url);
+    if (u.hostname === "images.unsplash.com") {
+      u.searchParams.set("w", String(width));
+      u.searchParams.set("q", "65");
+      u.searchParams.set("auto", "format");
+      if (!u.searchParams.has("fit")) u.searchParams.set("fit", "crop");
+      return u.toString();
+    }
+    if (u.hostname === "res.cloudinary.com" && u.pathname.includes("/upload/") && !/\/upload\/[a-z]_/.test(u.pathname)) {
+      u.pathname = u.pathname.replace("/upload/", `/upload/w_${width},c_limit,q_auto,f_auto/`);
+      return u.toString();
+    }
+  } catch {
+    /* relative or odd URLs are used as they are */
+  }
+  return url;
+};

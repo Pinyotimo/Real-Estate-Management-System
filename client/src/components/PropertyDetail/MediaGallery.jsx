@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import PropertyArt from "@/components/property/PropertyArt";
+import { sizedImage } from "@/lib/format";
 
 const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
   const containerRef = useRef(null);
@@ -132,7 +133,9 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
               art("h-full w-full")
             ) : (
               <img
-                src={activeMedia.url}
+                src={sizedImage(activeMedia.url, 1200)}
+                srcSet={`${sizedImage(activeMedia.url, 800)} 800w, ${sizedImage(activeMedia.url, 1200)} 1200w, ${sizedImage(activeMedia.url, 1600)} 1600w`}
+                sizes="(min-width: 1024px) 800px, 100vw"
                 alt="Property showcase view"
                 className="w-full h-full object-cover select-none transition-all duration-300"
                 onError={() => markFailed(activeMedia.url)}
@@ -241,7 +244,7 @@ const MediaGallery = ({ property, activeMedia, onMediaChange }) => {
                       art("h-full w-full")
                     ) : (
                       <img
-                        src={item.url}
+                        src={sizedImage(item.url, 240)}
                         alt={`Thumbnail ${idx + 1}`}
                         loading="lazy"
                         className="w-full h-full object-cover"
