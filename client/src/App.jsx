@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { NotificationsProvider } from "./components/Notifications/NotificationsContext";
@@ -7,32 +8,43 @@ import { ThemeProvider } from "./context/ThemeProvider";
 
 import Layout from "./components/layout/Layout";
 import PropertyList from "./components/PropertyList/PropertyList";
-import PropertyDetail from "./components/PropertyDetail/PropertyDetail";
 
-import AgentDashboard from "./pages/agent";
-import TenantDashboard from "./pages/tenant";
-import AdminDashboard from "./pages/AdminDashboard";
-import Login from "./features/auth/Login";
-import Register from "./features/auth/Register";
 
-import NotificationsPage from "./components/Notifications/NotificationsPage";
-import ProfilePage from "./features/profile/ProfilePage";
-import LandingPage from "./pages/LandingPage";
-import SettingsPage from "./features/settings/SettingsPage";
-import EditProperty from "./features/property/EditProperty";
-import AddProperty from "./features/property/AddProperty";
-import MyProperties from "./features/property/MyProperties";
-import AssignmentDetail from "./pages/agent/AssignmentDetail";
-import SavedHomesPage from "./pages/SavedHomesPage";
-import ManageRent from "./pages/manage/ManageRent";
-import AnalyticsPage from "./pages/analytics/AnalyticsPage";
-import ManageRepairs from "./pages/manage/ManageRepairs";
-import ManageViewings from "./pages/manage/ManageViewings";
-import OnboardingPage from "./pages/onboarding/OnboardingPage";
-import OnboardingApprovals from "./pages/AdminDashboard/OnboardingApprovals";
-import NotFoundPage from "./pages/NotFoundPage";
-import SafetyPage from "./pages/SafetyPage";
-import ListingReports from "./pages/AdminDashboard/ListingReports";
+
+// Every page but the home page loads on first visit, so the home page
+// downloads only what it needs.
+const PropertyDetail = lazy(() => import("./components/PropertyDetail/PropertyDetail"));
+const AgentDashboard = lazy(() => import("./pages/agent"));
+const TenantDashboard = lazy(() => import("./pages/tenant"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const Login = lazy(() => import("./features/auth/Login"));
+const Register = lazy(() => import("./features/auth/Register"));
+const NotificationsPage = lazy(() => import("./components/Notifications/NotificationsPage"));
+const ProfilePage = lazy(() => import("./features/profile/ProfilePage"));
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const SettingsPage = lazy(() => import("./features/settings/SettingsPage"));
+const EditProperty = lazy(() => import("./features/property/EditProperty"));
+const AddProperty = lazy(() => import("./features/property/AddProperty"));
+const MyProperties = lazy(() => import("./features/property/MyProperties"));
+const AssignmentDetail = lazy(() => import("./pages/agent/AssignmentDetail"));
+const SavedHomesPage = lazy(() => import("./pages/SavedHomesPage"));
+const ManageRent = lazy(() => import("./pages/manage/ManageRent"));
+const AnalyticsPage = lazy(() => import("./pages/analytics/AnalyticsPage"));
+const ManageRepairs = lazy(() => import("./pages/manage/ManageRepairs"));
+const ManageViewings = lazy(() => import("./pages/manage/ManageViewings"));
+const OnboardingPage = lazy(() => import("./pages/onboarding/OnboardingPage"));
+const OnboardingApprovals = lazy(() => import("./pages/AdminDashboard/OnboardingApprovals"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const SafetyPage = lazy(() => import("./pages/SafetyPage"));
+const ListingReports = lazy(() => import("./pages/AdminDashboard/ListingReports"));
+
+// Shown for the moment a page's code is downloading.
+const PageLoading = () => (
+  <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+    <span className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+    <span className="sr-only">Loading</span>
+  </div>
+);
 
 // ----- Route Guards -----
 // While the session is being restored we render nothing rather than bouncing
@@ -61,6 +73,7 @@ function App() {
               {/* Global Toaster */}
               <Toaster position="top-right" richColors />
 
+              <Suspense fallback={<PageLoading />}>
               <Routes>
                 {/* Routes with Layout (sidebar + navbar) */}
                 <Route element={<Layout />}>
@@ -165,6 +178,7 @@ function App() {
                 <Route path="/register" element={<Register />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
+              </Suspense>
             </FavouritesProvider>
           </NotificationsProvider>
         </AuthProvider>

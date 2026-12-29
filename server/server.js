@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+const compression = require("compression");
 const cors = require("cors");
 const path = require("path");
 const connectDB = require("./config/db");
@@ -50,6 +51,8 @@ app.set("trust proxy", 1);
 
 // Global Middleware
 app.use(cors());
+// Gzip JSON responses; listing searches shrink to about a fifth.
+app.use(compression());
 // Paystack's webhook needs the raw body to check its signature, so it's mounted before express.json.
 app.post(
   "/api/rent/paystack/webhook",
@@ -58,6 +61,12 @@ app.post(
 );
 app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+// Cheap check for uptime monitors: answers without touching the database.
+app.get("/api/health", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, uptime: Math.round(process.uptime()) });
+});
 
 // Root Health Check Route
 app.get("/", (req, res) => {

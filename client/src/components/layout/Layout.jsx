@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck } from "lucide-react";
@@ -58,7 +58,16 @@ const Layout = () => {
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 w-full flex-1 pb-24 lg:pb-8"
         >
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+                <span className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+                <span className="sr-only">Loading</span>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </motion.main>
       </AnimatePresence>
 

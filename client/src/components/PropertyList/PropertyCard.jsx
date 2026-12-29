@@ -10,7 +10,7 @@ import PropertyPrice from "@/components/property/PropertyPrice";
 import VerificationBadge from "@/components/property/VerificationBadge";
 import PropertyArt from "@/components/property/PropertyArt";
 import { useFavourites } from "@/context/FavouritesContext";
-import { formatKES } from "@/lib/format";
+import { formatKES, sizedImage } from "@/lib/format";
 import { isForSale, moveInCost } from "@/components/property/status";
 import { cn } from "@/lib/utils";
 
@@ -77,9 +77,12 @@ const PropertyCard = ({ property, onSave, isSaved, compact = false }) => {
           {showPhoto ? (
             <img
               key={current}
-              src={current}
+              src={sizedImage(current, compact ? 480 : 640)}
+              srcSet={`${sizedImage(current, 480)} 480w, ${sizedImage(current, 800)} 800w`}
+              sizes={compact ? "380px" : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"}
               alt={title}
               loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               onError={() => setFailed((f) => ({ ...f, [photo]: true }))}
             />
